@@ -1,0 +1,2671 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="StockBeheer">
+<meta name="mobile-web-app-capable" content="yes">
+<title>StockBeheer Pro</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f0f0ee;min-height:100vh;padding-bottom:calc(70px + env(safe-area-inset-bottom,0px));font-size:15px;color:#1a1a1a;-webkit-text-size-adjust:100%;}
+
+/* ── AUTH ── */
+#auth-screen{position:fixed;inset:0;background:#fff;display:flex;align-items:center;justify-content:center;z-index:9999;flex-direction:column;padding:1rem}
+.auth-box{background:#fff;border:1px solid #e0e0dc;border-radius:20px;padding:2.5rem 2rem;width:100%;max-width:360px;text-align:center;box-shadow:0 4px 24px rgba(0,0,0,.08)}
+.auth-logo{font-size:52px;margin-bottom:.5rem}
+.auth-box h1{font-size:24px;font-weight:700;margin-bottom:.2rem}
+.auth-box p{font-size:13px;color:#888;margin-bottom:1.5rem}
+.auth-box select,.auth-box input{width:100%;padding:12px 14px;border:1px solid #ddd;border-radius:10px;font-size:15px;margin-bottom:.75rem;background:#f9f9f7;color:#1a1a1a;outline:none}
+.auth-btn{width:100%;padding:14px;background:#1a1a1a;color:#fff;border:none;border-radius:12px;font-size:16px;font-weight:700;cursor:pointer}
+.auth-error{color:#c0392b;font-size:13px;margin-top:.5rem;min-height:18px}
+
+/* ── NAV ── */
+#app{display:none}
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;background:rgba(255,255,255,.96);backdrop-filter:blur(12px);border-top:1px solid #e8e8e4;display:none;z-index:100;padding-bottom:env(safe-area-inset-bottom,0px)}
+.nav-inner{display:flex}
+.nav-btn{flex:1;padding:10px 4px;border:none;background:none;cursor:pointer;font-size:10px;color:#888;display:flex;flex-direction:column;align-items:center;gap:3px;transition:color .15s;position:relative}
+.nav-btn.active{color:#1a1a1a;font-weight:700}
+.nav-icon{font-size:21px;line-height:1}
+.n-badge{background:#c0392b;color:#fff;font-size:9px;font-weight:700;border-radius:10px;padding:1px 5px;position:absolute;top:6px;right:calc(50% - 18px)}
+
+/* ── PAGES ── */
+.page{display:none;padding:1rem;max-width:700px;margin:0 auto}
+.page.active{display:block}
+.ph{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;padding-top:.25rem}
+.pt{font-size:26px;font-weight:700}
+.btn-sm{background:none;border:1px solid #ddd;border-radius:8px;padding:6px 12px;cursor:pointer;font-size:13px;color:#555}
+.btn-sm:active{background:#f0f0ee}
+
+/* ── CARDS & LISTS ── */
+.card{background:#fff;border:1px solid #e8e8e4;border-radius:14px;padding:1rem 1.25rem;margin-bottom:.75rem}
+.section-title{font-size:17px;font-weight:700;margin-bottom:.75rem;margin-top:.25rem}
+.divider{height:1px;background:#f0f0ee;margin:.75rem 0}
+.badge{font-size:11px;padding:2px 9px;border-radius:20px;font-weight:600}
+.b-ok{background:#d5f0d5;color:#1e6e1e}
+.b-low{background:#fdf0d5;color:#7a4e00}
+.b-out{background:#fde8e8;color:#9b2020}
+
+/* ── INVENTORY ── */
+.inv-group{background:#fff;border:1px solid #e8e8e4;border-radius:14px;overflow:hidden;margin-bottom:.75rem}
+.inv-group-hdr{padding:.875rem 1rem;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #f0f0ee;cursor:pointer;user-select:none}
+.inv-group-hdr h3{font-size:15px;font-weight:700}
+.inv-row{padding:.75rem 1rem;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #f5f5f3}
+.inv-row:last-child{border-bottom:none}
+.inv-name{font-size:14px;font-weight:600}
+.inv-sub{font-size:12px;color:#888}
+.inv-right{display:flex;align-items:center;gap:8px}
+.inv-qty{font-size:16px;font-weight:700;min-width:32px;text-align:right}
+.dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.dot-ok{background:#27ae60}
+.dot-low{background:#e67e22}
+.dot-out{background:#c0392b}
+
+/* ── HOURS ── */
+.time-picker-row{display:flex;align-items:center;gap:12px;margin-bottom:.75rem}
+.time-picker-label{font-size:13px;color:#888;font-weight:600;width:60px;flex-shrink:0}
+.scroll-picker-wrap{display:flex;align-items:center;gap:6px}
+.scroll-select{width:70px;padding:10px 6px;border:1px solid #ddd;border-radius:10px;font-size:18px;font-weight:700;text-align:center;background:#f9f9f7;color:#1a1a1a;cursor:pointer;outline:none}
+.time-sep{font-size:22px;font-weight:700;color:#888}
+.duration-display{font-size:15px;font-weight:700;color:#2980b9;margin-top:.25rem;text-align:right}
+
+.cal-wrap{background:#fff;border:1px solid #e8e8e4;border-radius:14px;overflow:hidden;margin-bottom:1rem}
+.cal-hdr{display:flex;align-items:center;justify-content:space-between;padding:.875rem 1rem;border-bottom:1px solid #f0f0ee}
+.cal-nav{background:none;border:none;font-size:22px;cursor:pointer;padding:4px 8px;border-radius:8px;color:#555}
+.cal-nav:active{background:#f0f0ee}
+.cal-title{font-size:16px;font-weight:700}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;padding:.5rem}
+.cal-dow{text-align:center;font-size:11px;color:#888;font-weight:600;padding:.25rem 0}
+.cal-day{text-align:center;padding:6px 2px;border-radius:8px;cursor:pointer;font-size:13px;transition:background .1s;position:relative}
+.cal-day:hover{background:#f0f0ee}
+.cal-day.today{font-weight:700;color:#2980b9}
+.cal-day.selected{background:#1a1a1a;color:#fff;border-radius:8px}
+.cal-day.has-hours::after{content:'';position:absolute;bottom:2px;left:50%;transform:translateX(-50%);width:5px;height:5px;border-radius:50%;background:#27ae60}
+.cal-day.selected.has-hours::after{background:#fff}
+.cal-day.empty{cursor:default}
+
+.hours-item{background:#fff;border:1px solid #e8e8e4;border-radius:12px;padding:.875rem 1rem;margin-bottom:.5rem}
+.hours-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:3px}
+.hours-emp{font-size:14px;font-weight:700}
+.hours-dur{font-size:15px;font-weight:700;color:#2980b9}
+.hours-detail{font-size:12px;color:#888}
+.hours-edit-btn{background:none;border:1px solid #ddd;border-radius:6px;padding:3px 8px;font-size:11px;cursor:pointer;color:#555;margin-left:8px}
+
+/* ── PROJECTS ── */
+.proj-card{background:#fff;border:1px solid #e8e8e4;border-radius:14px;padding:1rem 1.25rem;margin-bottom:.75rem;cursor:pointer;transition:all .15s}
+.proj-card:active{transform:scale(.99)}
+.proj-card.status-planned{border-left:4px solid #3498db}
+.proj-card.status-inprogress{border-left:4px solid #e67e22}
+.proj-card.status-ready{border-left:4px solid #27ae60}
+.proj-card.status-placed{border-left:4px solid #95a5a6;opacity:.7}
+.proj-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:.5rem}
+.proj-client{font-size:16px;font-weight:700}
+.proj-name{font-size:13px;color:#888;margin-top:2px}
+.proj-status-badge{font-size:11px;padding:3px 10px;border-radius:20px;font-weight:600;white-space:nowrap;flex-shrink:0;margin-left:8px}
+.ps-planned{background:#dbeeff;color:#1a5a8a}
+.ps-inprogress{background:#fdf0d5;color:#7a4e00}
+.ps-ready{background:#d5f0d5;color:#1e6e1e}
+.ps-placed{background:#eee;color:#666}
+.proj-address{font-size:12px;color:#555;margin-bottom:.5rem}
+.proj-tags{display:flex;flex-wrap:wrap;gap:4px}
+.proj-tag{font-size:11px;padding:2px 8px;background:#f0f0ee;border-radius:20px;color:#555}
+.proj-tag.active{background:#dbeeff;color:#1a5a8a}
+
+/* ── MODAL ── */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:800;align-items:flex-end;justify-content:center;padding:0}
+.modal-overlay.open{display:flex}
+.modal-box{background:#fff;border-radius:24px 24px 0 0;padding:1.5rem 1rem;width:100%;max-width:640px;max-height:90vh;overflow-y:auto;padding-bottom:calc(1.5rem + env(safe-area-inset-bottom,0px))}
+.modal-title{font-size:18px;font-weight:700;margin-bottom:1rem;text-align:center}
+.modal-actions{display:flex;gap:8px;margin-top:1rem}
+
+/* ── SETTINGS ── */
+.set-section{margin-bottom:1.5rem}
+.set-label{font-size:11px;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:.8px;margin-bottom:.5rem;padding:0 .25rem}
+.set-card{background:#fff;border:1px solid #e8e8e4;border-radius:14px;overflow:hidden}
+.set-row{padding:.875rem 1rem;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #f0f0ee}
+.set-row:last-child{border-bottom:none}
+.set-row label{font-size:14px;flex-shrink:0}
+.set-input{padding:8px 10px;border:1px solid #ddd;border-radius:8px;font-size:14px;background:#f9f9f7;color:#1a1a1a;flex:1;min-width:0;outline:none}
+.set-input:focus{border-color:#1a1a1a}
+
+.client-card{background:#fff;border:1px solid #e8e8e4;border-radius:12px;overflow:hidden;margin-bottom:.75rem}
+.client-hdr{padding:.875rem 1rem;display:flex;align-items:center;justify-content:space-between;cursor:pointer;background:#f9f9f7}
+.client-hdr-name{font-size:14px;font-weight:700}
+.client-body{padding:.875rem 1rem;border-top:1px solid #f0f0ee}
+.proj-item-row{display:flex;align-items:center;justify-content:space-between;padding:.5rem 0;border-bottom:1px solid #f5f5f3}
+.proj-item-row:last-child{border-bottom:none}
+.proj-item-name{font-size:13px}
+
+/* ── BUTTONS ── */
+.btn-primary{padding:13px 20px;background:#1a1a1a;color:#fff;border:none;border-radius:12px;font-size:15px;font-weight:700;cursor:pointer}
+.btn-secondary{padding:13px 20px;background:#f5f5f3;color:#1a1a1a;border:1px solid #ddd;border-radius:12px;font-size:15px;font-weight:700;cursor:pointer}
+.btn-danger{padding:13px 20px;background:#c0392b;color:#fff;border:none;border-radius:12px;font-size:15px;font-weight:700;cursor:pointer}
+.btn-full{width:100%;display:block}
+.btn-icon{background:none;border:none;cursor:pointer;font-size:18px;padding:4px;border-radius:6px}
+.btn-icon:active{background:#f0f0ee}
+
+/* ── FORM ── */
+.form-row{margin-bottom:.75rem}
+.form-label{font-size:12px;color:#888;font-weight:600;margin-bottom:4px}
+.form-input{width:100%;padding:11px 12px;border:1px solid #ddd;border-radius:10px;font-size:15px;background:#f9f9f7;color:#1a1a1a;outline:none}
+.form-input:focus{border-color:#1a1a1a}
+.form-select{width:100%;padding:11px 12px;border:1px solid #ddd;border-radius:10px;font-size:15px;background:#f9f9f7;color:#1a1a1a;outline:none;cursor:pointer}
+
+/* ── NUMPAD ── */
+#numpad-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:500;align-items:flex-end;justify-content:center}
+#numpad-overlay.open{display:flex}
+#numpad-panel{background:#fff;border-radius:24px 24px 0 0;padding:1.25rem 1rem;width:100%;max-width:520px;padding-bottom:calc(1.25rem + env(safe-area-inset-bottom,0px))}
+.np-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:.75rem}
+.np-title{font-size:16px;font-weight:700;flex:1;text-align:center}
+.np-back{background:#f5f5f3;border:none;border-radius:8px;padding:8px 14px;cursor:pointer;font-size:14px;color:#555;font-weight:600}
+.np-info{font-size:13px;color:#888;text-align:center;margin-bottom:.75rem}
+.np-disp{font-size:42px;font-weight:700;text-align:right;padding:.75rem 1.25rem;background:#f5f5f3;border-radius:12px;margin-bottom:.75rem;min-height:72px;display:flex;align-items:center;justify-content:flex-end}
+.np-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:.75rem}
+.np-btn{padding:18px;font-size:22px;font-weight:600;border:1px solid #e8e8e4;border-radius:12px;background:#fff;cursor:pointer;transition:background .1s}
+.np-btn:active{background:#f0f0ee}
+.np-small{font-size:14px;color:#666}
+.np-actions{display:flex;gap:8px}
+.np-out{flex:1;padding:15px;font-size:15px;font-weight:700;border-radius:12px;border:none;background:#c0392b;color:#fff;cursor:pointer}
+.np-in{flex:1;padding:15px;font-size:15px;font-weight:700;border-radius:12px;border:none;background:#27ae60;color:#fff;cursor:pointer}
+.np-set{flex:1;padding:15px;font-size:15px;font-weight:700;border-radius:12px;border:none;background:#2980b9;color:#fff;cursor:pointer}
+
+/* ── TOAST ── */
+.toast{position:fixed;top:1rem;left:50%;transform:translateX(-50%);background:rgba(26,26,26,.92);color:#fff;padding:10px 20px;border-radius:20px;font-size:14px;font-weight:500;z-index:9000;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;backdrop-filter:blur(8px)}
+.toast.show{opacity:1}
+
+/* ── EMPTY ── */
+.empty-state{text-align:center;padding:3rem 1rem;color:#888}
+.empty-icon{font-size:40px;margin-bottom:.75rem}
+.empty-text{font-size:16px;font-weight:600;color:#555}
+.empty-sub{font-size:13px;margin-top:.25rem}
+
+/* ── MISC ── */
+.filter-row{display:flex;gap:8px;margin-bottom:1rem;flex-wrap:wrap}
+.filter-sel{padding:8px 12px;border:1px solid #ddd;border-radius:8px;font-size:13px;background:#fff;color:#1a1a1a;cursor:pointer;outline:none}
+.tag-grid{display:flex;flex-wrap:wrap;gap:6px;margin-top:.5rem}
+.tag-toggle{font-size:13px;padding:5px 12px;border-radius:20px;border:1px solid #ddd;background:#fff;cursor:pointer;color:#555;transition:all .15s}
+.tag-toggle.on{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
+.emp-avatar{width:34px;height:34px;border-radius:50%;background:#dbeeff;color:#1a5a8a;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0}
+.theme-dots{display:flex;gap:10px;margin-top:.5rem;flex-wrap:wrap}
+.theme-dot{width:36px;height:36px;border-radius:50%;cursor:pointer;border:3px solid transparent;transition:border-color .15s}
+.theme-dot.active{border-color:#1a1a1a}
+.import-zone{border:2px dashed #ccc;border-radius:14px;padding:2rem;text-align:center;cursor:pointer;background:#f9f9f7;margin-bottom:1rem}
+.import-zone:hover{border-color:#999}
+.proj-detail-info{display:flex;flex-direction:column;gap:6px;margin-bottom:1rem}
+.proj-detail-row{display:flex;gap:8px;align-items:flex-start}
+.proj-detail-label{font-size:12px;color:#888;font-weight:600;width:110px;flex-shrink:0;padding-top:2px}
+.proj-detail-val{font-size:14px;flex:1}
+</style>
+</head>
+<body>
+
+<!-- AUTH -->
+<div id="auth-screen">
+  <div class="auth-box">
+    <div class="auth-logo">📦</div>
+    <h1>StockBeheer Pro</h1>
+    <p id="auth-subtitle">Meld u aan om verder te gaan</p>
+    <select id="auth-user">
+      <option value="">Selecteer werknemer...</option>
+      <option value="Joppe">Joppe</option>
+      <option value="Thomas">Thomas</option>
+      <option value="Lena">Lena</option>
+      <option value="Bram">Bram</option>
+    </select>
+    <input type="password" id="auth-pass" placeholder="Wachtwoord" onkeydown="if(event.key==='Enter')doLogin()"/>
+    <button class="auth-btn" onclick="doLogin()" id="auth-btn-main">Aanmelden</button>
+    <p class="auth-error" id="auth-error"></p>
+    <p style="font-size:11px;color:#bbb;margin-top:.75rem;">Dit apparaat onthoudt je account na aanmelden.</p>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+
+  <!-- INVENTARIS -->
+  <div class="page active" id="page-inv">
+    <div class="ph"><div class="pt">Inventaris</div><div style="display:flex;gap:8px;"><button class="btn-sm" id="hist-btn" onclick="showPage('hist')">📋 Historiek</button><button class="btn-sm" style="background:#1a1a1a;color:#fff;border-color:#1a1a1a;" onclick="openAddCategoryModal()">+ Categorie</button></div></div>
+    <div id="breadcrumb" style="display:none;font-size:13px;color:#888;margin-bottom:1rem;display:flex;align-items:center;gap:4px;flex-wrap:wrap;"></div>
+    <div id="inv-content"></div>
+  </div>
+
+  <!-- VOORRAADSTATUS -->
+  <div class="page" id="page-alerts">
+    <div class="ph"><div class="pt">Voorraad</div></div>
+    <div id="alerts-content"></div>
+  </div>
+
+  <!-- UREN -->
+  <div class="page" id="page-hours">
+    <div class="ph"><button class="btn-sm" style="color:#c0392b;border-color:#f09595;" onclick="doLogout()">🔓 Uitloggen</button><div class="pt">Uren</div><span id="hours-user-label" style="font-size:13px;color:#888;"></span></div>
+
+    <!-- Kalender -->
+    <div class="cal-wrap" id="cal-wrap"></div>
+
+    <!-- Entry formulier -->
+    <div class="card" id="hours-form-card">
+      <div style="font-size:15px;font-weight:700;margin-bottom:.875rem;" id="hours-form-date-label">Uren toevoegen</div>
+
+      <div class="form-row">
+        <div class="form-label">Klant</div>
+        <select class="form-select" id="h-client" onchange="onClientChange()"><option value="">Selecteer klant...</option></select>
+      </div>
+      <div class="form-row">
+        <div class="form-label">Project</div>
+        <select class="form-select" id="h-project"><option value="">Selecteer project...</option></select>
+      </div>
+      <div class="form-row">
+        <div class="form-label">Type werk</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <label style="display:flex;align-items:center;gap:6px;font-size:13px;padding:7px 12px;border-radius:20px;cursor:pointer;border:1px solid #ddd;background:#fff;" id="wt-atelier-lbl">
+            <input type="radio" name="h-werktype" value="atelier" id="wt-atelier" onchange="updateWerktype()" style="accent-color:#1a1a1a;" /> 🏭 Atelier
+          </label>
+          <label style="display:flex;align-items:center;gap:6px;font-size:13px;padding:7px 12px;border-radius:20px;cursor:pointer;border:1px solid #ddd;background:#fff;" id="wt-voorbereiding-lbl">
+            <input type="radio" name="h-werktype" value="voorbereiding" id="wt-voorbereiding" onchange="updateWerktype()" style="accent-color:#1a1a1a;" /> 📋 Voorbereiding
+          </label>
+          <label style="display:flex;align-items:center;gap:6px;font-size:13px;padding:7px 12px;border-radius:20px;cursor:pointer;border:1px solid #ddd;background:#fff;" id="wt-plaatsen-lbl">
+            <input type="radio" name="h-werktype" value="plaatsen" id="wt-plaatsen" onchange="updateWerktype()" checked style="accent-color:#1a1a1a;" /> 🔧 Plaatsen
+          </label>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- TAB SWITCHER: handmatig vs timer -->
+      <div style="display:flex;background:#f0f0ee;border-radius:10px;padding:3px;margin-bottom:1rem;">
+        <button id="tab-manual" onclick="switchTimeTab('manual')" style="flex:1;padding:8px;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;background:#1a1a1a;color:#fff;transition:all .15s;">✏️ Handmatig</button>
+        <button id="tab-timer" onclick="switchTimeTab('timer')" style="flex:1;padding:8px;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;background:none;color:#888;transition:all .15s;">⏱️ Start/Stop</button>
+      </div>
+
+      <!-- HANDMATIG: Van / Tot keuzemenu -->
+      <div id="tab-manual-content">
+        <div class="time-picker-row">
+          <span class="time-picker-label">Van</span>
+          <div class="scroll-picker-wrap">
+            <select class="scroll-select" id="h-start-h"></select>
+            <span class="time-sep">:</span>
+            <select class="scroll-select" id="h-start-m"></select>
+          </div>
+        </div>
+        <div class="time-picker-row">
+          <span class="time-picker-label">Tot</span>
+          <div class="scroll-picker-wrap">
+            <select class="scroll-select" id="h-end-h"></select>
+            <span class="time-sep">:</span>
+            <select class="scroll-select" id="h-end-m"></select>
+          </div>
+        </div>
+        <div class="duration-display" id="h-duration-display">Duur: 0u 0m</div>
+      </div>
+
+      <!-- TIMER: Start/Stop -->
+      <div id="tab-timer-content" style="display:none;">
+        <div style="font-size:48px;font-weight:700;text-align:center;letter-spacing:3px;margin:.5rem 0;font-variant-numeric:tabular-nums;" id="timer-disp">00:00:00</div>
+        <div style="display:flex;gap:8px;margin-bottom:.5rem;">
+          <button id="btn-start" onclick="startTimer()" style="flex:1;padding:13px;border:none;border-radius:12px;font-size:15px;font-weight:700;cursor:pointer;background:#27ae60;color:#fff;">▶ Start</button>
+          <button id="btn-stop" onclick="stopTimer()" style="flex:1;padding:13px;border:none;border-radius:12px;font-size:15px;font-weight:700;cursor:pointer;background:#c0392b;color:#fff;display:none;">⏹ Stop</button>
+        </div>
+        <div id="timer-result" style="font-size:14px;color:#888;text-align:center;min-height:20px;"></div>
+      </div>
+
+      <div class="divider"></div>
+      <div class="time-picker-row" style="margin-bottom:.5rem;">
+        <span class="time-picker-label" style="font-size:12px;color:#888;">☕ Pauze</span>
+        <div class="scroll-picker-wrap">
+          <select class="scroll-select" id="h-pause" onchange="updateDuration()" style="width:90px;font-size:16px;">
+            <option value="0">0 min</option>
+            <option value="15">15 min</option>
+            <option value="30">30 min</option>
+            <option value="45">45 min</option>
+            <option value="60">1 uur</option>
+            <option value="90">1u 30</option>
+          </select>
+        </div>
+      </div>
+      <div id="h-net-display" style="font-size:13px;color:#888;text-align:right;margin-bottom:.875rem;"></div>
+
+      <div>
+        <button class="btn-primary btn-full" onclick="saveHoursEntry()">💾 Opslaan</button>
+      </div>
+    </div>
+
+    <!-- Log voor geselecteerde dag -->
+    <div class="section-title" id="day-log-title" style="display:none;"></div>
+    <div id="day-log-content"></div>
+  </div>
+
+  <!-- PROJECTEN -->
+  <div class="page" id="page-projects">
+    <div class="ph">
+      <div class="pt">Projecten</div>
+      <button class="btn-sm" onclick="openNewProjectModal()">+ Nieuw</button>
+    </div>
+    <div class="filter-row">
+      <select class="filter-sel" id="proj-filter-status" onchange="renderProjects()">
+        <option value="">Alle statussen</option>
+        <option value="planned">Gepland</option>
+        <option value="inprogress">In uitvoering</option>
+        <option value="ready">Klaar voor plaatsing</option>
+        <option value="placed">Geplaatst</option>
+      </select>
+      <select class="filter-sel" id="proj-filter-client" onchange="renderProjects()"><option value="">Alle klanten</option></select>
+    </div>
+    <div id="projects-content"></div>
+  </div>
+
+  <!-- HISTORIEK -->
+  <div class="page" id="page-hist">
+    <div class="ph"><div class="pt">Historiek</div><button class="btn-sm" onclick="showPage('inv')">← Terug</button></div>
+    <div class="filter-row">
+      <select class="filter-sel" id="hf-emp" onchange="renderHistory()"><option value="">Alle werknemers</option></select>
+      <select class="filter-sel" id="hf-cat" onchange="renderHistory()"><option value="">Alle categorieën</option></select>
+    </div>
+    <div id="history-content"></div>
+  </div>
+
+  <!-- KLANTEN (beveiligd) -->
+  <div class="page" id="page-clients">
+    <div class="ph"><div class="pt">Klanten</div><button class="btn-sm" style="background:#1a1a1a;color:#fff;border-color:#1a1a1a;" onclick="openAddClientModal()">+ Nieuw</button></div>
+    <div id="clients-page-content"></div>
+  </div>
+
+  <!-- INSTELLINGEN -->
+  <div class="page" id="page-settings">
+    <div class="ph"><div class="pt">Instellingen</div></div>
+
+    <div class="set-section">
+      <div class="set-label">Meldingen</div>
+      <div class="set-card">
+        <div class="set-row"><label>E-mailadres</label><input type="email" class="set-input" id="s-email" placeholder="mail@bedrijf.be"/></div>
+        <div class="set-row"><label>Bestelwebsite</label><input type="url" class="set-input" id="s-website" placeholder="https://leverancier.be"/></div>
+        <div class="set-row"><label>Lage voorraad drempel</label><input type="number" class="set-input" id="s-threshold" value="5" min="1" style="max-width:80px;text-align:center;"/></div>
+      </div>
+    </div>
+
+    <div class="set-section">
+      <div class="set-label">Kleurthema</div>
+      <div class="set-card">
+        <div class="set-row" style="flex-direction:column;align-items:flex-start;gap:10px;">
+          <label style="font-size:14px;">Accentkleur</label>
+          <div class="theme-dots" id="theme-dots">
+            <div class="theme-dot active" style="background:#1a1a1a;" onclick="setTheme('#1a1a1a',this)"></div>
+            <div class="theme-dot" style="background:#2980b9;" onclick="setTheme('#2980b9',this)"></div>
+            <div class="theme-dot" style="background:#27ae60;" onclick="setTheme('#27ae60',this)"></div>
+            <div class="theme-dot" style="background:#e67e22;" onclick="setTheme('#e67e22',this)"></div>
+            <div class="theme-dot" style="background:#8e44ad;" onclick="setTheme('#8e44ad',this)"></div>
+            <div class="theme-dot" style="background:#c0392b;" onclick="setTheme('#c0392b',this)"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="set-section">
+      <div class="set-label">Werknemers</div>
+      <div class="set-card" id="emp-list"></div>
+      <div style="display:flex;gap:8px;margin-top:.75rem;">
+        <input id="new-emp" class="form-input" placeholder="Naam nieuwe werknemer" style="flex:1;"/>
+        <button class="btn-primary" onclick="addEmployee()" style="padding:11px 16px;border-radius:10px;font-size:14px;">+</button>
+      </div>
+    </div>
+
+    <div class="set-section">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.5rem;">
+        <div class="set-label" style="margin-bottom:0;">Klantenbestand</div>
+      </div>
+      <div class="set-card" id="clients-preview"></div>
+    </div>
+
+    <div class="set-section">
+      <div class="set-label">Vereisten projecten (aanpasbaar)</div>
+      <div class="set-card" id="tags-list"></div>
+      <div style="display:flex;gap:8px;margin-top:.75rem;">
+        <input id="new-tag-input" class="form-input" placeholder="Bijv. Kabelgoot" style="flex:1;" onkeydown="if(event.key==='Enter')addTag()" />
+        <button class="btn-primary" onclick="addTag()" style="padding:11px 16px;border-radius:10px;font-size:14px;">+</button>
+      </div>
+    </div>
+
+    <div class="set-section">
+      <div class="set-label">Uren berekenen per werknemer</div>
+      <div class="set-card" style="padding:1rem;">
+
+        <!-- Snelknoppen periode -->
+        <div style="font-size:11px;font-weight:700;color:#888;margin-bottom:.5rem;">SNELLE PERIODES</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:.875rem;">
+          <button class="btn-sm" onclick="setPayPeriod('today')" style="font-size:12px;">Vandaag</button>
+          <button class="btn-sm" onclick="setPayPeriod('week')" style="font-size:12px;">Deze week</button>
+          <button class="btn-sm" onclick="setPayPeriod('month')" style="font-size:12px;">Deze maand</button>
+          <button class="btn-sm" onclick="setPayPeriod('year')" style="font-size:12px;">Dit jaar</button>
+          <button class="btn-sm" onclick="setPayPeriod('lastmonth')" style="font-size:12px;">Vorige maand</button>
+        </div>
+
+        <!-- Kalender periode selector -->
+        <div style="font-size:11px;font-weight:700;color:#888;margin-bottom:.5rem;">OF SELECTEER PERIODE OP KALENDER</div>
+        <div id="pay-cal-wrap" style="margin-bottom:.875rem;"></div>
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:.875rem;font-size:13px;">
+          <span style="color:#888;">Geselecteerd:</span>
+          <span id="pay-range-label" style="font-weight:700;color:#1a1a1a;">—</span>
+        </div>
+
+        <!-- Werknemer dropdown -->
+        <div style="margin-bottom:.875rem;">
+          <div class="form-label">Werknemer</div>
+          <select class="set-input" id="pay-emp" style="width:100%;"><option value="">Alle werknemers</option></select>
+        </div>
+
+        <button class="btn-primary btn-full" onclick="calcPayroll()" style="margin-bottom:.875rem;">🧮 Bereken uren</button>
+        <div id="payroll-result"></div>
+      </div>
+    </div>
+
+    <div class="set-section">
+      <div class="set-label">Data</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn-primary" onclick="saveSettings()" style="flex:1;min-width:140px;">💾 Opslaan</button>
+        <button class="btn-secondary" onclick="exportCSV()" style="flex:1;min-width:140px;">📥 Export CSV</button>
+      </div>
+      <div style="margin-top:.75rem;display:flex;flex-direction:column;gap:.75rem;">
+        <button class="btn-full" onclick="inviteToApp()" style="padding:13px;background:#25D366;color:#fff;border:none;border-radius:12px;font-size:15px;font-weight:700;cursor:pointer;">📲 Collega uitnodigen via WhatsApp</button>
+        <button class="btn-danger btn-full" onclick="doLogout()">🔓 Uitloggen</button>
+      </div>
+    </div>
+    <div style="text-align:center;font-size:11px;color:#ccc;margin-top:.5rem;">StockBeheer Pro v2.0</div>
+  </div>
+
+</div><!-- /app -->
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav" id="bottom-nav">
+  <div class="nav-inner">
+    <button class="nav-btn active" id="nav-inv" onclick="showPage('inv')"><span class="nav-icon">📦</span><span>Inventaris</span></button>
+    <button class="nav-btn" id="nav-alerts" onclick="showPage('alerts')"><span class="nav-icon" style="position:relative;">⚠️<span class="n-badge" id="alert-badge" style="display:none">0</span></span><span>Voorraad</span></button>
+    <button class="nav-btn" id="nav-hours" onclick="showPage('hours')"><span class="nav-icon">🕐</span><span>Uren</span></button>
+    <button class="nav-btn" id="nav-projects" onclick="showPage('projects')"><span class="nav-icon">🏗️</span><span>Projecten</span></button>
+    <button class="nav-btn" id="nav-clients" onclick="showPage('clients')"><span class="nav-icon">👥</span><span>Klanten</span></button>
+    <button class="nav-btn" id="nav-settings" onclick="showPage('settings')"><span class="nav-icon">⚙️</span><span>Instellingen</span></button>
+  </div>
+</div>
+
+<!-- NUMPAD OVERLAY -->
+<div id="numpad-overlay">
+  <div id="numpad-panel">
+    <div class="np-hdr">
+      <button class="np-back" onclick="closeNumpad()">← Terug</button>
+      <div class="np-title" id="np-title">Voorraad</div>
+      <div style="width:70px;"></div>
+    </div>
+    <div class="np-info" id="np-info"></div>
+    <div class="np-disp" id="np-disp">0</div>
+    <div class="np-grid">
+      <button class="np-btn" onclick="npKey('1')">1</button><button class="np-btn" onclick="npKey('2')">2</button><button class="np-btn" onclick="npKey('3')">3</button>
+      <button class="np-btn" onclick="npKey('4')">4</button><button class="np-btn" onclick="npKey('5')">5</button><button class="np-btn" onclick="npKey('6')">6</button>
+      <button class="np-btn" onclick="npKey('7')">7</button><button class="np-btn" onclick="npKey('8')">8</button><button class="np-btn" onclick="npKey('9')">9</button>
+      <button class="np-btn np-small" onclick="npKey('C')">Wis</button><button class="np-btn" onclick="npKey('0')">0</button><button class="np-btn np-small" onclick="npKey('DEL')">⌫</button>
+    </div>
+    <div class="np-actions">
+      <button class="np-out" onclick="npDo('out')">− Uitnemen</button>
+      <button class="np-in" onclick="npDo('in')">+ Toevoegen</button>
+      <button class="np-set" onclick="npDo('set')">= Instellen</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ADD CATEGORY MODAL -->
+<div class="modal-overlay" id="add-category-modal">
+  <div class="modal-box" id="add-category-box" style="max-height:92vh;overflow-y:auto;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem;">
+      <div style="font-size:18px;font-weight:700;">Nieuwe categorie</div>
+      <button class="btn-icon" onclick="closeModal('add-category-modal')">✕</button>
+    </div>
+
+    <div class="form-row">
+      <div class="form-label">Naam categorie *</div>
+      <input class="form-input" id="nc-cat-name" placeholder="bv. Schroeven, Lijm, Beslag..." onkeydown="if(event.key==='Enter')saveNewCategory()" />
+    </div>
+
+    <div class="form-row">
+      <div class="form-label">Foto <span style="color:#aaa;font-weight:400;">(optioneel)</span></div>
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div id="nc-cat-photo-wrap" style="width:80px;height:80px;border-radius:12px;border:1.5px dashed #ccc;background:#f9f9f7;display:flex;align-items:center;justify-content:center;cursor:pointer;overflow:hidden;flex-shrink:0;" onclick="ncPickPhoto()">
+          <span style="font-size:28px;" id="nc-cat-photo-icon">📷</span>
+        </div>
+        <div>
+          <button class="btn-secondary" onclick="ncPickPhoto()" style="font-size:13px;padding:8px 14px;margin-bottom:6px;display:block;">🖼️ Foto kiezen</button>
+          <button id="nc-cat-remove-btn" onclick="ncRemovePhoto()" style="display:none;font-size:12px;padding:6px 12px;background:#fde8e8;color:#9b2020;border:1px solid #f09595;border-radius:8px;cursor:pointer;">🗑️ Verwijder foto</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-actions" style="margin-top:1.25rem;">
+      <button class="btn-secondary" style="flex:1;" onclick="closeModal('add-category-modal')">Annuleren</button>
+      <button class="btn-primary" style="flex:1;" onclick="saveNewCategory()">✅ Aanmaken</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD PRODUCT MODAL (inside a category) -->
+<div class="modal-overlay" id="add-product-modal">
+  <div class="modal-box" id="add-product-box" style="max-height:92vh;overflow-y:auto;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">
+      <div style="font-size:18px;font-weight:700;" id="ap-modal-title">Product toevoegen</div>
+      <button class="btn-icon" onclick="closeModal('add-product-modal')">✕</button>
+    </div>
+
+    <div class="form-row">
+      <div class="form-label">Categorie *</div>
+      <select class="form-select" id="ap-cat-sel" onchange="apCatSelChange()">
+        <option value="">Selecteer categorie...</option>
+      </select>
+    </div>
+
+    <div class="form-row">
+      <div class="form-label">Ondercategorie <span style="color:#aaa;font-weight:400;">(bv. diameter Ø 4mm)</span></div>
+      <input class="form-input" id="ap-sub" placeholder="optioneel" />
+    </div>
+
+    <div class="form-row">
+      <div class="form-label">Naam / Variant *</div>
+      <input class="form-input" id="ap-variant" placeholder="bv. 30mm, Rood, PU schuim..." />
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:.75rem;">
+      <div>
+        <div class="form-label">Huidige voorraad *</div>
+        <input class="form-input" type="number" id="ap-qty" value="0" min="0" />
+      </div>
+      <div>
+        <div class="form-label">Minimum voorraad *</div>
+        <input class="form-input" type="number" id="ap-min" value="5" min="0" />
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-label">Eenheid</div>
+      <select class="form-select" id="ap-unit">
+        <option value="stuks">stuks</option>
+        <option value="meter">meter</option>
+        <option value="rol">rol</option>
+        <option value="doos">doos</option>
+        <option value="liter">liter</option>
+        <option value="kg">kg</option>
+        <option value="pak">pak</option>
+      </select>
+    </div>
+
+    <div class="form-row">
+      <div class="form-label">Foto <span style="color:#aaa;font-weight:400;">(optioneel)</span></div>
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div id="ap-photo-wrap" style="width:70px;height:70px;border-radius:10px;border:1.5px dashed #ccc;background:#f9f9f7;display:flex;align-items:center;justify-content:center;cursor:pointer;overflow:hidden;flex-shrink:0;" onclick="apPickPhoto()">
+          <span style="font-size:22px;">📷</span>
+        </div>
+        <button class="btn-secondary" onclick="apPickPhoto()" style="font-size:13px;padding:8px 14px;">🖼️ <span id="ap-photo-label">Foto kiezen</span></button>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-label">Bestelwebsite</div>
+      <input class="form-input" type="url" id="ap-url" placeholder="https://leverancier.be/product" />
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:.75rem;">
+      <div>
+        <div class="form-label">Bestelhoeveelheid</div>
+        <input class="form-input" type="number" id="ap-order-qty" placeholder="bv. 200" min="1" />
+      </div>
+      <div>
+        <div class="form-label">Notificatie e-mail</div>
+        <input class="form-input" type="email" id="ap-email" placeholder="inkoop@bedrijf.be" />
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn-secondary" style="flex:1;" onclick="closeModal('add-product-modal')">Annuleren</button>
+      <button class="btn-primary" style="flex:1;" onclick="saveNewProduct()">✅ Opslaan</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- CLIENT DETAIL MODAL -->
+<div class="modal-overlay" id="client-detail-modal">
+  <div class="modal-box" id="client-detail-box" style="max-height:92vh;overflow-y:auto;"></div>
+</div>
+
+<!-- ADD CLIENT MODAL -->
+<div class="modal-overlay" id="add-client-modal">
+  <div class="modal-box" id="add-client-box" style="max-height:92vh;overflow-y:auto;"></div>
+</div>
+
+<!-- PROJECT DETAIL MODAL -->
+<div class="modal-overlay" id="proj-detail-modal">
+  <div class="modal-box" id="proj-detail-box"></div>
+</div>
+
+<!-- PROJECT FORM MODAL -->
+<div class="modal-overlay" id="proj-form-modal">
+  <div class="modal-box" id="proj-form-box"></div>
+</div>
+
+<!-- CLIENTS MANAGER MODAL -->
+<div class="modal-overlay" id="clients-modal">
+  <div class="modal-box" id="clients-modal-box"></div>
+</div>
+
+<!-- HOURS EDIT MODAL -->
+<div class="modal-overlay" id="hours-edit-modal">
+  <div class="modal-box" id="hours-edit-box"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════
+// CATEGORIES
+// ══════════════════════════════════════════════
+// CATS is now fully dynamic — all categories live in APP.cats
+// Getter so all existing code using CATS still works
+// ══════════════════════════════════════════════
+// VASTE CATEGORIEËN (altijd aanwezig)
+// ══════════════════════════════════════════════
+const CATS=[];
+
+const PROJECT_TAGS_DEFAULT=['Stopcontacten','Push to open','Verlichtingskabel','Leds','Sensors','Ladetrekkers','Besteklade','Inbouwspot','Schakelaar','Krachtaansluiting','Domotica','USB lader','Nachtverlichting','Railsysteem'];
+const STATUS_LABELS={planned:'Gepland',inprogress:'In uitvoering',ready:'Klaar voor plaatsing',placed:'Geplaatst'};
+const STATUS_CSS={planned:'ps-planned',inprogress:'ps-inprogress',ready:'ps-ready',placed:'ps-placed'};
+
+// Geeft alle categorieën terug: vast + aangepast
+function getCats(){
+  return APP.cats||[];
+}
+
+function saveNewCategory(){
+  const name=document.getElementById('nc-cat-name').value.trim();
+  if(!name){showToast('Vul een naam in');return;}
+  const id='custom_'+Date.now();
+  if(!APP.cats)APP.cats=[];
+  APP.cats.push({id,name,icon:'📦',subs:[]});
+  if(!APP.inventory[id])APP.inventory[id]={};
+  if(ncCatPhotoData){
+    if(!APP.photos)APP.photos={};
+    APP.photos['cat_'+id]=ncCatPhotoData;
+  }
+  save();
+  closeModal('add-category-modal');
+  showToast('✅ Categorie aangemaakt: '+name);
+  renderInvStatus();
+}
+
+// ══════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════
+let APP={
+  cats:[],
+  inventory:{},photos:{},history:[],
+  employees:[
+    {name:'Joppe', password:'Test', role:'superadmin'},
+    {name:'Thomas', password:'Test', role:'user'},
+    {name:'Lena',   password:'Test', role:'user'},
+    {name:'Bram',   password:'Test', role:'user'}
+  ],
+  settings:{email:'',website:'',threshold:5,theme:'#1a1a1a',
+    projectTags:['Stopcontacten','Push to open','Verlichtingskabel','Leds','Sensors','Ladetrekkers','Besteklade','Inbouwspot','Schakelaar','Krachtaansluiting','Domotica','USB lader','Nachtverlichting','Railsysteem'],
+    catIcons:{},
+    permissions:{}
+  },
+  clients:[],
+  currentUser:''
+};
+let HOURS=[];
+
+// iOS Safari fallback storage
+let _memStore={};
+function _lsSet(k,v){try{localStorage.setItem(k,v);return true}catch(e){_memStore[k]=v;return false}}
+function _lsGet(k){try{return localStorage.getItem(k)||_memStore[k]||null}catch(e){return _memStore[k]||null}}
+function _lsRm(k){try{localStorage.removeItem(k)}catch(e){delete _memStore[k]}}
+
+function save(){try{_lsSet('sb4_app',JSON.stringify(APP))}catch(e){showToast('⚠️ Opslag vol')}}
+function saveH(){try{_lsSet('sb4_hours',JSON.stringify(HOURS))}catch(e){}}
+function load(){
+  try{const d=_lsGet('sb4_app');if(d)APP=Object.assign(APP,JSON.parse(d))}catch(e){}
+  try{const h=_lsGet('sb4_hours');if(h)HOURS=JSON.parse(h)}catch(e){}
+  // Migreer oude string-array naar object-array
+  if(!APP.employees)APP.employees=[];
+  if(APP.employees.length>0 && typeof APP.employees[0]==='string'){
+    APP.employees=APP.employees.map(n=>({name:n,password:'Test',role:n==='Joppe'?'superadmin':'user'}));
+  }
+  // Garanteer altijd Joppe als superadmin
+  if(!APP.employees.find(e=>e.name==='Joppe')){
+    APP.employees.unshift({name:'Joppe',password:'Test',role:'superadmin'});
+  }
+  // Garanteer altijd Joppe superadmin rol
+  const joppe=APP.employees.find(e=>e.name==='Joppe');
+  if(joppe)joppe.role='superadmin';
+  try{localStorage.setItem('sb4_app',JSON.stringify(APP))}catch(e){}
+  initInv();
+}
+function initInv(){
+  getCats().forEach(cat=>{
+    if(!APP.inventory[cat.id])APP.inventory[cat.id]={};
+    if(cat.lengths){
+      cat.subs.forEach(sub=>{
+        if(!APP.inventory[cat.id][sub])APP.inventory[cat.id][sub]={};
+        cat.lengths.forEach(len=>{if(!APP.inventory[cat.id][sub][len])APP.inventory[cat.id][sub][len]={qty:0,minQty:APP.settings.threshold}});
+      });
+    } else {
+      cat.subs.forEach(sub=>{if(!APP.inventory[cat.id][sub]||APP.inventory[cat.id][sub].qty===undefined)APP.inventory[cat.id][sub]={qty:0,minQty:APP.settings.threshold}});
+    }
+  });
+}
+
+// ══════════════════════════════════════════════
+// STOCK HELPERS
+// ══════════════════════════════════════════════
+function getStatus(qty,minQty){const t=minQty!==undefined?minQty:APP.settings.threshold;if(qty<=0)return'out';if(qty<=t)return'low';return'ok'}
+function badgeHTML(qty,minQty){const s=getStatus(qty,minQty);return s==='out'?'<span class="badge b-out">Leeg</span>':s==='low'?'<span class="badge b-low">Laag</span>':'<span class="badge b-ok">OK</span>'}
+function dotHTML(s){return`<span class="dot dot-${s}"></span>`}
+
+function updateAlertBadge(){
+  let n=0;
+  getCats().forEach(cat=>{const inv=APP.inventory[cat.id];if(cat.lengths){cat.subs.forEach(sub=>cat.lengths.forEach(len=>{const it=inv[sub]&&inv[sub][len];if(it&&getStatus(it.qty,it.minQty)!=='ok')n++}))}else{cat.subs.forEach(sub=>{const it=inv[sub];if(it&&it.qty!==undefined&&getStatus(it.qty,it.minQty)!=='ok')n++})}});
+  const b=document.getElementById('alert-badge');
+  if(n>0){b.textContent=n;b.style.display='inline'}else b.style.display='none';
+}
+
+// ══════════════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════════════
+let currentCatId=null,currentSub=null;
+
+function hasPermission(user,area){
+  const emp=APP.employees.find(e=>e.name===user);
+  if(!emp)return false;
+  if(emp.role==='superadmin')return true; // superadmin heeft altijd volledige toegang
+  const perms=APP.settings.permissions||{};
+  const userPerms=perms[user]||{};
+  return !!userPerms[area];
+}
+
+function isSuperAdmin(user){
+  const emp=APP.employees.find(e=>e.name===user);
+  return emp&&emp.role==='superadmin';
+}
+
+function showPage(id){
+  // Permission checks
+  if(id==='settings'){
+    if(!hasPermission(APP.currentUser,'settings')){
+      showToast('⛔ Geen toegang tot instellingen');return;
+    }
+  }
+  if(id==='clients'){
+    if(!hasPermission(APP.currentUser,'clients')){
+      showToast('⛔ Geen toegang tot klantenbestand');return;
+    }
+    if(!clientsUnlocked){
+      const pw=prompt('Wachtwoord voor klantenbestand:');
+      if(pw!=='Test'){showToast('Fout wachtwoord');return;}
+      clientsUnlocked=true;
+    }
+  }
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  const map={inv:'nav-inv',alerts:'nav-alerts',hours:'nav-hours',projects:'nav-projects',clients:'nav-clients',settings:'nav-settings',hist:'nav-inv'};
+  const nb=document.getElementById(map[id]);if(nb)nb.classList.add('active');
+  if(id==='inv')renderInvStatus();
+  if(id==='alerts')renderAlerts();
+  if(id==='hours')initHoursPage();
+  if(id==='projects')renderProjects();
+  if(id==='clients')renderClientsPage();
+  if(id==='hist')renderHistory();
+  if(id==='settings')loadSettingsUI();
+}
+let clientsUnlocked=false;
+
+// ══════════════════════════════════════════════
+// INVENTORY — category tile grid (with status colour border)
+// ══════════════════════════════════════════════
+function catWorstStatus(catId){
+  const cat=getCats().find(c=>c.id===catId);
+  const inv=APP.inventory[catId];
+  let worst='ok';
+  if(cat.lengths){
+    cat.subs.forEach(sub=>cat.lengths.forEach(len=>{
+      const it=inv[sub]&&inv[sub][len];
+      if(it){const s=getStatus(it.qty,it.minQty);if(s==='out')worst='out';else if(s==='low'&&worst!=='out')worst='low';}
+    }));
+  } else {
+    cat.subs.forEach(sub=>{
+      const it=inv[sub];
+      if(it&&it.qty!==undefined){const s=getStatus(it.qty,it.minQty);if(s==='out')worst='out';else if(s==='low'&&worst!=='out')worst='low';}
+    });
+  }
+  return worst;
+}
+
+function renderInvStatus(){
+  currentCatId=null;currentSub=null;
+  const bc=document.getElementById('breadcrumb');bc.style.display='none';bc.innerHTML='';
+  const hb=document.getElementById('hist-btn');if(hb)hb.style.display='block';
+  const c=document.getElementById('inv-content');c.innerHTML='';
+
+  if(!APP.cats || APP.cats.length===0){
+    c.innerHTML=`<div style="text-align:center;padding:3rem 1rem;">
+      <div style="font-size:48px;margin-bottom:1rem;">📦</div>
+      <div style="font-size:17px;font-weight:700;margin-bottom:.5rem;">Nog geen categorieën</div>
+      <div style="font-size:14px;color:#888;margin-bottom:1.5rem;">Klik op "+ Nieuw" om je eerste product en categorie aan te maken.</div>
+      <button onclick="openAddProductModal(null)" style="background:#1a1a1a;color:#fff;border:none;border-radius:12px;padding:13px 24px;font-size:15px;font-weight:700;cursor:pointer;">+ Product toevoegen</button>
+    </div>`;
+    updateAlertBadge();
+    return;
+  }
+
+  const grid=document.createElement('div');
+  grid.style='display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px;margin-bottom:1rem;';
+
+  getCats().forEach(cat=>{
+    const s=catWorstStatus(cat.id);
+    const borderColor=s==='out'?'#f09595':s==='low'?'#FAC775':'#e8e8e4';
+    const badgeCls=s==='out'?'b-out':s==='low'?'b-low':'b-ok';
+    const badgeTxt=s==='out'?'Leeg':s==='low'?'Laag':'OK';
+    const photoKey='cat_'+cat.id;
+    const pSrc=APP.photos[photoKey];
+    const customIcon=APP.settings.catIcons&&APP.settings.catIcons[cat.id]?APP.settings.catIcons[cat.id]:cat.icon;
+    const imgHTML=pSrc
+      ?`<img src="${pSrc}" style="width:52px;height:52px;border-radius:10px;object-fit:cover;" />`
+      :`<span style="font-size:36px;line-height:1;">${customIcon}</span>`;
+    const div=document.createElement('div');
+    div.style=`background:#fff;border:1.5px solid ${borderColor};border-radius:14px;padding:1rem;cursor:pointer;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:110px;transition:all .15s;user-select:none;position:relative;`;
+    div.innerHTML=imgHTML+`<div style="font-size:13px;font-weight:700;">${cat.name}</div><span class="badge ${badgeCls}">${badgeTxt}</span><button onclick="event.stopPropagation();openImageOrIconPicker('cat_${cat.id}','${cat.id}')" style="position:absolute;top:6px;right:6px;background:rgba(255,255,255,.85);border:none;border-radius:6px;font-size:13px;cursor:pointer;padding:3px 5px;line-height:1;">🖼️</button>`;
+    div.onclick=()=>openCat(cat.id);
+    grid.appendChild(div);
+  });
+
+  c.appendChild(grid);
+  updateAlertBadge();
+}
+
+function openCat(catId){
+  currentCatId=catId;currentSub=null;
+  const cat=getCats().find(c=>c.id===catId);
+  const bc=document.getElementById('breadcrumb');bc.style.display='flex';
+  bc.innerHTML=`<button style="background:none;border:none;cursor:pointer;font-size:13px;color:#888;padding:4px 6px;border-radius:6px;" onclick="renderInvStatus()">← Inventaris</button><span style="color:#ccc;margin:0 2px;">›</span><span style="font-size:13px;font-weight:600;">${cat.name}</span>`;
+  const hb=document.getElementById('hist-btn');if(hb)hb.style.display='none';
+
+  const c=document.getElementById('inv-content');c.innerHTML='';
+
+  // + Product toevoegen knop bovenaan
+  const addProdBtn=document.createElement('button');
+  addProdBtn.style='width:100%;margin-bottom:.875rem;padding:11px;background:#1a1a1a;color:#fff;border:none;border-radius:12px;font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;';
+  addProdBtn.innerHTML='<span>+</span><span>Product toevoegen in '+cat.name+'</span>';
+  addProdBtn.onclick=()=>openAddProductModal(catId);
+  c.appendChild(addProdBtn);
+  if(cat.lengths){
+    cat.subs.forEach(sub=>{
+      const inv=APP.inventory[catId][sub]||{};
+      const photoKey='sub_'+catId+'_'+sub.replace(/[^a-z0-9]/gi,'_');
+      const pSrc=APP.photos[photoKey];
+      const thumbHTML=pSrc
+        ?`<img src="${pSrc}" style="width:44px;height:44px;border-radius:9px;object-fit:cover;flex-shrink:0;border:1px solid #e8e8e4;" onclick="event.stopPropagation();uploadInvPhoto('${photoKey}',()=>openCat('${catId}'))" />`
+        :`<div onclick="event.stopPropagation();uploadInvPhoto('${photoKey}',()=>openCat('${catId}'))" style="width:44px;height:44px;border-radius:9px;flex-shrink:0;border:1.5px dashed #ccc;background:#f9f9f7;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:18px;" title="Foto toevoegen">📷</div>`;
+      const el=document.createElement('div');el.className='inv-row';el.style='cursor:pointer;background:#fff;border:1px solid #e8e8e4;border-radius:12px;margin-bottom:.5rem;padding:.75rem 1rem;display:flex;align-items:center;gap:10px;';
+      el.innerHTML=thumbHTML+`<div style="flex:1;min-width:0;"><div class="inv-name">${sub}</div><div class="inv-sub">${cat.lengths.length} lengtes</div></div><span style="color:#ccc;font-size:18px;flex-shrink:0;">›</span>`;
+      el.onclick=()=>openSub(catId,sub);
+      c.appendChild(el);
+    });
+  } else {
+    cat.subs.forEach(sub=>{
+      const item=APP.inventory[catId][sub]||{qty:0,minQty:APP.settings.threshold};
+      const s=getStatus(item.qty,item.minQty);
+      const photoKey='item_'+catId+'_'+sub.replace(/[^a-z0-9]/gi,'_');
+      const pSrc=APP.photos[photoKey];
+      const thumbHTML=pSrc
+        ?`<img src="${pSrc}" style="width:44px;height:44px;border-radius:9px;object-fit:cover;flex-shrink:0;border:1px solid #e8e8e4;" onclick="event.stopPropagation();uploadInvPhoto('${photoKey}',()=>openCat('${catId}'))" />`
+        :`<div onclick="event.stopPropagation();uploadInvPhoto('${photoKey}',()=>openCat('${catId}'))" style="width:44px;height:44px;border-radius:9px;flex-shrink:0;border:1.5px dashed #ccc;background:#f9f9f7;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:18px;" title="Foto toevoegen">📷</div>`;
+      const el=document.createElement('div');el.className='inv-row';el.style='cursor:pointer;background:#fff;border:1px solid #e8e8e4;border-radius:12px;margin-bottom:.5rem;padding:.75rem 1rem;display:flex;align-items:center;gap:10px;';
+      el.innerHTML=thumbHTML+`<div style="flex:1;min-width:0;"><div class="inv-name">${sub}</div><div class="inv-sub">min: ${item.minQty}</div></div><div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">${badgeHTML(item.qty,item.minQty)}<span style="font-size:18px;font-weight:700;">${item.qty}</span></div>`;
+      el.onclick=()=>openNumpad(catId,sub,null,sub,`${cat.name} › ${sub}`);
+      c.appendChild(el);
+    });
+  }
+}
+
+function openSub(catId,sub){
+  currentSub=sub;
+  const cat=getCats().find(c=>c.id===catId);
+  const bc=document.getElementById('breadcrumb');bc.style.display='flex';
+  bc.innerHTML=`<button style="background:none;border:none;cursor:pointer;font-size:13px;color:#888;padding:4px 6px;" onclick="renderInvStatus()">Inventaris</button><span style="color:#ccc;margin:0 2px;">›</span><button style="background:none;border:none;cursor:pointer;font-size:13px;color:#888;padding:4px 6px;" onclick="openCat('${catId}')">${cat.name}</button><span style="color:#ccc;margin:0 2px;">›</span><span style="font-size:13px;font-weight:600;">${sub}</span>`;
+
+  const c=document.getElementById('inv-content');c.innerHTML='';
+  const grid=document.createElement('div');grid.style='display:grid;grid-template-columns:repeat(auto-fill,minmax(95px,1fr));gap:8px;';
+  cat.lengths.forEach(len=>{
+    const item=APP.inventory[catId][sub]&&APP.inventory[catId][sub][len]?APP.inventory[catId][sub][len]:{qty:0,minQty:APP.settings.threshold};
+    const s=getStatus(item.qty,item.minQty);
+    const border=s==='out'?'border-color:#f09595':s==='low'?'border-color:#FAC775':'';
+    const photoKey='len_'+catId+'_'+sub.replace(/[^a-z0-9]/gi,'_')+'_'+len;
+    const pSrc=APP.photos[photoKey];
+    const btn=document.createElement('div');
+    btn.style=`background:#fff;border:1px solid #e8e8e4;${border};border-radius:12px;padding:.625rem .5rem;cursor:pointer;text-align:center;transition:all .15s;position:relative;`;
+    const imgPart=pSrc
+      ?`<img src="${pSrc}" style="width:100%;height:60px;object-fit:cover;border-radius:8px;margin-bottom:4px;display:block;" />`
+      :`<div style="height:44px;display:flex;align-items:center;justify-content:center;font-size:22px;color:#ccc;margin-bottom:4px;">📷</div>`;
+    btn.innerHTML=imgPart+`<div style="font-size:13px;font-weight:700;">${len} mm</div><div style="font-size:11px;margin-top:2px;color:${s==='out'?'#9b2020':s==='low'?'#7a4e00':'#888'};font-weight:${s!=='ok'?'600':'400'}">${item.qty} st.</div>
+    <button onclick="event.stopPropagation();uploadInvPhoto('${photoKey}',()=>openSub('${catId}','${sub}'))" style="position:absolute;top:4px;right:4px;background:rgba(255,255,255,.9);border:none;border-radius:5px;font-size:11px;cursor:pointer;padding:2px 4px;line-height:1;" title="Foto uploaden">🖼️</button>`;
+    btn.onclick=()=>openNumpad(catId,sub,len,`${sub} / ${len}mm`,`${cat.name} › ${sub} › ${len}mm`);
+    grid.appendChild(btn);
+  });
+  c.appendChild(grid);
+}
+
+// ══════════════════════════════════════════════
+// NUMPAD
+// ══════════════════════════════════════════════
+let npTarget=null,npVal='0';
+function openNumpad(catId,sub,len,label,fullPath){
+  npTarget={catId,sub,len};npVal='0';
+  document.getElementById('np-disp').textContent='0';
+  document.getElementById('np-title').textContent=label;
+  const item=len!==null?(APP.inventory[catId]?.[sub]?.[len]||{qty:0}):(APP.inventory[catId]?.[sub]||{qty:0});
+  document.getElementById('np-info').textContent=`${fullPath} · Huidig: ${item.qty} stuks`;
+  document.getElementById('numpad-overlay').classList.add('open');
+}
+function closeNumpad(){document.getElementById('numpad-overlay').classList.remove('open')}
+function npKey(k){
+  if(k==='C')npVal='0';
+  else if(k==='DEL')npVal=npVal.length>1?npVal.slice(0,-1):'0';
+  else npVal=npVal==='0'?k:npVal+k;
+  document.getElementById('np-disp').textContent=npVal;
+}
+function npDo(action){
+  const num=parseInt(npVal)||0;
+  if(num===0&&action!=='set'){showToast('Voer een aantal in');return}
+  const{catId,sub,len}=npTarget;
+  let item;
+  if(len!==null){
+    if(!APP.inventory[catId])APP.inventory[catId]={};
+    if(!APP.inventory[catId][sub])APP.inventory[catId][sub]={};
+    if(!APP.inventory[catId][sub][len])APP.inventory[catId][sub][len]={qty:0,minQty:APP.settings.threshold};
+    item=APP.inventory[catId][sub][len];
+  } else {
+    if(!APP.inventory[catId])APP.inventory[catId]={};
+    if(!APP.inventory[catId][sub]||APP.inventory[catId][sub].qty===undefined)APP.inventory[catId][sub]={qty:0,minQty:APP.settings.threshold};
+    item=APP.inventory[catId][sub];
+  }
+  const oldQty=item.qty;
+  if(action==='out')item.qty=Math.max(0,item.qty-num);
+  else if(action==='in')item.qty+=num;
+  else item.qty=num;
+  const diff=item.qty-oldQty;
+  const cat=getCats().find(c=>c.id===catId);
+  APP.history.unshift({ts:Date.now(),user:APP.currentUser,cat:cat.name,sub,len,diff,oldQty,newQty:item.qty});
+  save();updateAlertBadge();
+  showToast(`${len?sub+' '+len+'mm':sub}: ${oldQty} → ${item.qty} st.`);
+  if(getStatus(item.qty,item.minQty)!=='ok')triggerEmail(catId,sub,len,item.qty);
+  closeNumpad();
+  if(currentSub)openSub(catId,currentSub);
+  else if(currentCatId)openCat(currentCatId);
+  else renderInvStatus();
+}
+function triggerEmail(catId,sub,len,qty){
+  const email=APP.settings.email;if(!email)return;
+  const cat=getCats().find(c=>c.id===catId);
+  const artikel=len?`${cat.name} – ${sub} – ${len}mm`:`${cat.name} – ${sub}`;
+  const website=APP.settings.website||'(geen website)';
+  const subj=encodeURIComponent(`⚠️ Lage voorraad: ${artikel}`);
+  const body=encodeURIComponent(`Lage voorraad melding\n\nArtikel: ${artikel}\nHuidige voorraad: ${qty} stuks\nBestellen via: ${website}\n\nWerknemer: ${APP.currentUser}\nDatum: ${new Date().toLocaleString('nl-BE')}`);
+  window.location.href=`mailto:${email}?subject=${subj}&body=${body}`;
+}
+
+// ══════════════════════════════════════════════
+// ALERTS PAGE
+// ══════════════════════════════════════════════
+function renderAlerts(){
+  const c=document.getElementById('alerts-content');c.innerHTML='';
+  const outItems=[],lowItems=[],okItems=[];
+  getCats().forEach(cat=>{
+    const inv=APP.inventory[cat.id];
+    if(cat.lengths){
+      cat.subs.forEach(sub=>cat.lengths.forEach(len=>{
+        const it=inv[sub]&&inv[sub][len];
+        if(it&&it.qty!==undefined){
+          const s=getStatus(it.qty,it.minQty);
+          const obj={cat:cat.name,sub,len,qty:it.qty,minQty:it.minQty};
+          if(s==='out')outItems.push(obj);
+          else if(s==='low')lowItems.push(obj);
+          else okItems.push(obj);
+        }
+      }));
+    } else {
+      cat.subs.forEach(sub=>{
+        const it=inv[sub];
+        if(it&&it.qty!==undefined){
+          const s=getStatus(it.qty,it.minQty);
+          const obj={cat:cat.name,sub,len:null,qty:it.qty,minQty:it.minQty};
+          if(s==='out')outItems.push(obj);
+          else if(s==='low')lowItems.push(obj);
+          else okItems.push(obj);
+        }
+      });
+    }
+  });
+
+  const makeG=(title,items,accentColor,badgeCls,startOpen)=>{
+    const g=document.createElement('div');
+    g.style=`background:#fff;border:1px solid #e8e8e4;border-radius:14px;overflow:hidden;margin-bottom:.75rem;border-left:4px solid ${accentColor};`;
+    const bodyId='ag-'+Math.random().toString(36).slice(2);
+    g.innerHTML=`<div style="padding:.875rem 1rem;display:flex;align-items:center;justify-content:space-between;cursor:pointer;border-bottom:1px solid #f0f0ee;" onclick="const b=document.getElementById('${bodyId}');b.style.display=b.style.display==='none'?'block':'none'">
+      <h3 style="font-size:15px;font-weight:700;">${title}</h3>
+      <span class="badge ${badgeCls}">${items.length}</span>
+    </div>
+    <div id="${bodyId}" style="display:${startOpen?'block':'none'};">`;
+    if(!items.length){
+      g.innerHTML+=`<div style="padding:1rem;font-size:13px;color:#888;text-align:center;">Geen artikelen in deze categorie</div>`;
+    } else {
+      items.forEach(it=>{
+        const label=it.len?`${it.sub} – ${it.len}mm`:it.sub;
+        g.innerHTML+=`<div style="padding:.75rem 1rem;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #f5f5f3;">
+          <div>
+            <div style="font-size:14px;font-weight:600;">${label}</div>
+            <div style="font-size:12px;color:#888;">${it.cat}</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="width:10px;height:10px;border-radius:50%;background:${accentColor};display:inline-block;"></span>
+            <span style="font-size:16px;font-weight:700;color:${accentColor};">${it.qty} st.</span>
+          </div>
+        </div>`;
+      });
+    }
+    g.innerHTML+='</div>';
+    c.appendChild(g);
+  };
+
+  makeG('🔴 Niet op voorraad — dringend bestellen', outItems, '#c0392b', 'b-out', true);
+  makeG('🟠 Bijna op — binnenkort bestellen', lowItems, '#e67e22', 'b-low', true);
+  makeG('🟢 Op voorraad', okItems, '#27ae60', 'b-ok', false);
+}
+
+// ══════════════════════════════════════════════
+// HOURS — Calendar
+// ══════════════════════════════════════════════
+let calYear=new Date().getFullYear(),calMonth=new Date().getMonth();
+let selectedDate=todayStr();
+
+function todayStr(){const d=new Date();return`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`}
+function pad(n){return n.toString().padStart(2,'0')}
+function dateStr(y,m,d){return`${y}-${pad(m+1)}-${pad(d)}`}
+
+function initHoursPage(){
+  document.getElementById('hours-user-label').textContent=APP.currentUser;
+  fillTimePickers();
+  fillClientDropdown();
+  renderCal();
+  renderDayLog();
+  updateDuration();
+}
+
+function fillTimePickers(){
+  ['h-start-h','h-end-h'].forEach(id=>{
+    const s=document.getElementById(id);s.innerHTML='';
+    for(let i=0;i<24;i++){const o=document.createElement('option');o.value=pad(i);o.textContent=pad(i);s.appendChild(o)}
+  });
+  ['h-start-m','h-end-m'].forEach(id=>{
+    const s=document.getElementById(id);s.innerHTML='';
+    for(let i=0;i<60;i+=15){const o=document.createElement('option');o.value=pad(i);o.textContent=pad(i);s.appendChild(o)}
+  });
+  const now=new Date();
+  document.getElementById('h-start-h').value=pad(now.getHours());
+  document.getElementById('h-start-m').value='00';
+  document.getElementById('h-end-h').value=pad((now.getHours()+1)%24);
+  document.getElementById('h-end-m').value='00';
+  ['h-start-h','h-start-m','h-end-h','h-end-m'].forEach(id=>document.getElementById(id).addEventListener('change',updateDuration));
+}
+
+function updateDuration(){
+  const sh=parseInt(document.getElementById('h-start-h')||{value:0}).value||0;
+  const sm=parseInt(document.getElementById('h-start-m')||{value:0}).value||0;
+  const eh=parseInt(document.getElementById('h-end-h')||{value:0}).value||0;
+  const em=parseInt(document.getElementById('h-end-m')||{value:0}).value||0;
+  const pause=parseInt(document.getElementById('h-pause')||{value:0}).value||0;
+  let gross=(eh*60+em)-(sh*60+sm);
+  if(gross<0)gross+=24*60;
+  const net=Math.max(0,gross-pause);
+  const hG=Math.floor(gross/60),mG=gross%60;
+  const hN=Math.floor(net/60),mN=net%60;
+  const dispEl=document.getElementById('h-duration-display');
+  const netEl=document.getElementById('h-net-display');
+  if(dispEl)dispEl.textContent=`Bruto: ${hG}u ${mG}m`;
+  if(netEl)netEl.textContent=pause>0?`Netto (excl. pauze): ${hN}u ${mN}m`:'';
+}
+
+function updateWerktype(){
+  const types=['atelier','voorbereiding','plaatsen'];
+  types.forEach(t=>{
+    const lbl=document.getElementById('wt-'+t+'-lbl');
+    const radio=document.getElementById('wt-'+t);
+    if(lbl&&radio){
+      lbl.style.background=radio.checked?'#1a1a1a':'#fff';
+      lbl.style.color=radio.checked?'#fff':'#1a1a1a';
+      lbl.style.borderColor=radio.checked?'#1a1a1a':'#ddd';
+    }
+  });
+}
+
+function renderCal(){
+  const wrap=document.getElementById('cal-wrap');
+  const daysInMonth=new Date(calYear,calMonth+1,0).getDate();
+  const firstDay=(new Date(calYear,calMonth,1).getDay()+6)%7; // Mon=0
+  const monthNames=['Januari','Februari','Maart','April','Mei','Juni','Juli','Augustus','September','Oktober','November','December'];
+  const dayNames=['Ma','Di','Wo','Do','Vr','Za','Zo'];
+
+  // Which dates have hours for current user
+  const datesWithHours=new Set(HOURS.filter(h=>h.emp===APP.currentUser).map(h=>h.date));
+
+  let html=`<div class="cal-hdr"><button class="cal-nav" onclick="calPrev()">‹</button><div class="cal-title">${monthNames[calMonth]} ${calYear}</div><button class="cal-nav" onclick="calNext()">›</button></div>`;
+  html+=`<div class="cal-grid">`;
+  dayNames.forEach(d=>html+=`<div class="cal-dow">${d}</div>`);
+  for(let i=0;i<firstDay;i++)html+=`<div class="cal-day empty"></div>`;
+  const today=todayStr();
+  for(let d=1;d<=daysInMonth;d++){
+    const ds=dateStr(calYear,calMonth,d);
+    let cls='cal-day';
+    if(ds===today)cls+=' today';
+    if(ds===selectedDate)cls+=' selected';
+    if(datesWithHours.has(ds))cls+=' has-hours';
+    html+=`<div class="${cls}" onclick="selectDay('${ds}')">${d}</div>`;
+  }
+  html+=`</div>`;
+  wrap.innerHTML=html;
+}
+
+function calPrev(){calMonth--;if(calMonth<0){calMonth=11;calYear--}renderCal()}
+function calNext(){calMonth++;if(calMonth>11){calMonth=0;calYear++}renderCal()}
+
+function selectDay(ds){
+  selectedDate=ds;
+  renderCal();
+  renderDayLog();
+  // Update form label
+  const d=new Date(ds+'T00:00:00');
+  const opts={weekday:'long',day:'numeric',month:'long'};
+  document.getElementById('hours-form-date-label').textContent=`Uren voor ${d.toLocaleDateString('nl-BE',opts)}`;
+  document.getElementById('day-log-title').style.display='block';
+}
+
+function renderDayLog(){
+  const entries=HOURS.filter(h=>h.emp===APP.currentUser&&h.date===selectedDate);
+  const t=document.getElementById('day-log-title');
+  const c=document.getElementById('day-log-content');
+  if(!selectedDate){c.innerHTML='';return}
+  t.style.display='block';
+  const d=new Date(selectedDate+'T00:00:00');
+  t.textContent=`Ingevoerd op ${d.toLocaleDateString('nl-BE',{weekday:'long',day:'numeric',month:'long'})}`;
+  if(!entries.length){c.innerHTML='<div style="font-size:13px;color:#888;padding:.5rem 0;">Nog geen uren voor deze dag.</div>';return}
+  const totalMins=entries.reduce((s,h)=>s+h.mins,0);
+  const th=Math.floor(totalMins/60),tm=totalMins%60;
+  c.innerHTML=`<div class="card" style="margin-bottom:.75rem;display:flex;justify-content:space-between;align-items:center;"><span style="font-size:13px;color:#888;">Totaal</span><span style="font-size:18px;font-weight:700;color:#2980b9;">${th}u ${tm}m</span></div>`+
+    entries.map((h,i)=>{
+      const idx=HOURS.indexOf(h);
+      const from=h.startTime||'?';const to=h.endTime||'?';
+      const werktypeLabel={atelier:'🏭 Atelier',voorbereiding:'📋 Voorbereiding',plaatsen:'🔧 Plaatsen'}[h.werktype||'plaatsen']||'';
+      const pauseStr=h.pauseMins?`☕ ${h.pauseMins}m pauze`:'';
+      const grossStr=h.grossMins&&h.grossMins!==h.mins?`Bruto: ${Math.floor(h.grossMins/60)}u ${h.grossMins%60}m → `:'';
+      return`<div class="hours-item">
+        <div class="hours-top"><span class="hours-emp">${h.clientName||'?'}</span><span class="hours-dur">${from} – ${to}</span></div>
+        <div class="hours-detail">${h.projectName||'?'} · ${grossStr}Netto: ${Math.floor(h.mins/60)}u ${h.mins%60}m${pauseStr?' · '+pauseStr:''}</div>
+        ${werktypeLabel?`<div style="margin-top:3px;"><span style="font-size:11px;padding:2px 8px;border-radius:20px;background:#f0f0ee;color:#555;">${werktypeLabel}</span></div>`:''}
+        <div style="margin-top:.5rem;display:flex;gap:6px;"><button class="btn-sm" style="font-size:12px;" onclick="editHoursEntry(${idx})">✏️ Bewerk</button><button class="btn-sm" style="font-size:12px;color:#c0392b;" onclick="deleteHoursEntry(${idx})">🗑️</button></div>
+      </div>`;
+    }).join('');
+}
+
+function fillClientDropdown(){
+  const sel=document.getElementById('h-client');
+  sel.innerHTML='<option value="">Selecteer klant...</option>'+APP.clients.map(cl=>`<option value="${cl.id}">${cl.name}</option>`).join('');
+  document.getElementById('h-project').innerHTML='<option value="">Selecteer project...</option>';
+}
+
+function onClientChange(){
+  const clientId=document.getElementById('h-client').value;
+  const cl=APP.clients.find(c=>c.id===clientId);
+  const pSel=document.getElementById('h-project');
+  if(!cl){pSel.innerHTML='<option value="">Selecteer project...</option>';return}
+  const projs=cl.projects||[];
+  if(projs.length===1){pSel.innerHTML=`<option value="${projs[0].id}">${projs[0].name}</option>`}
+  else{pSel.innerHTML='<option value="">Selecteer project...</option>'+projs.map(p=>`<option value="${p.id}">${p.name}</option>`).join('')}
+}
+
+// Tab switching
+let activeTimeTab = 'manual';
+function switchTimeTab(tab){
+  activeTimeTab = tab;
+  const manBtn = document.getElementById('tab-manual');
+  const timBtn = document.getElementById('tab-timer');
+  const manContent = document.getElementById('tab-manual-content');
+  const timContent = document.getElementById('tab-timer-content');
+  if(tab === 'manual'){
+    manBtn.style.background='#1a1a1a'; manBtn.style.color='#fff';
+    timBtn.style.background='none'; timBtn.style.color='#888';
+    manContent.style.display='block'; timContent.style.display='none';
+  } else {
+    timBtn.style.background='#1a1a1a'; timBtn.style.color='#fff';
+    manBtn.style.background='none'; manBtn.style.color='#888';
+    timContent.style.display='block'; manContent.style.display='none';
+  }
+}
+
+// Timer
+let timerRunning=false, timerStart=null, timerInterval=null, timerElapsedMins=0;
+function startTimer(){
+  if(timerRunning)return;
+  timerRunning=true; timerStart=Date.now();
+  document.getElementById('btn-start').style.display='none';
+  document.getElementById('btn-stop').style.display='block';
+  document.getElementById('timer-result').textContent='';
+  timerInterval=setInterval(()=>{
+    const s=Math.floor((Date.now()-timerStart)/1000);
+    const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sec=s%60;
+    document.getElementById('timer-disp').textContent=`${pad(h)}:${pad(m)}:${pad(sec)}`;
+  },1000);
+}
+function stopTimer(){
+  if(!timerRunning)return;
+  clearInterval(timerInterval); timerRunning=false;
+  timerElapsedMins=Math.round((Date.now()-timerStart)/60000);
+  document.getElementById('btn-start').style.display='block';
+  document.getElementById('btn-stop').style.display='none';
+  const h=Math.floor(timerElapsedMins/60),m=timerElapsedMins%60;
+  document.getElementById('timer-result').textContent=`Gestopt — ${h}u ${m}m geregistreerd`;
+  // Set manual time fields too so save works with timer result
+  const now=new Date();
+  const startDate=new Date(timerStart);
+  document.getElementById('h-start-h').value=pad(startDate.getHours());
+  document.getElementById('h-start-m').value=pad(Math.floor(startDate.getMinutes()/15)*15);
+  document.getElementById('h-end-h').value=pad(now.getHours());
+  document.getElementById('h-end-m').value=pad(Math.floor(now.getMinutes()/15)*15);
+}
+
+function saveHoursEntry(){
+  const clientId=document.getElementById('h-client').value;
+  const projId=document.getElementById('h-project').value;
+  if(!clientId){showToast('Selecteer een klant');return}
+  if(!projId){showToast('Selecteer een project');return}
+
+  const werktypeEl=document.querySelector('input[name="h-werktype"]:checked');
+  const werktype=werktypeEl?werktypeEl.value:'plaatsen';
+  const pauseMins=parseInt(document.getElementById('h-pause').value)||0;
+
+  let grossMins, startTimeStr, endTimeStr;
+
+  if(activeTimeTab === 'timer'){
+    if(!timerStart){showToast('Start eerst de timer');return}
+    if(timerRunning){stopTimer()}
+    grossMins = timerElapsedMins;
+    const s=new Date(timerStart);
+    const e=new Date(timerStart + grossMins*60000);
+    startTimeStr=`${pad(s.getHours())}:${pad(s.getMinutes())}`;
+    endTimeStr=`${pad(e.getHours())}:${pad(e.getMinutes())}`;
+  } else {
+    const sh=parseInt(document.getElementById('h-start-h').value)||0;
+    const sm=parseInt(document.getElementById('h-start-m').value)||0;
+    const eh=parseInt(document.getElementById('h-end-h').value)||0;
+    const em=parseInt(document.getElementById('h-end-m').value)||0;
+    grossMins=(eh*60+em)-(sh*60+sm);
+    if(grossMins<0)grossMins+=24*60;
+    startTimeStr=`${pad(sh)}:${pad(sm)}`;
+    endTimeStr=`${pad(eh)}:${pad(em)}`;
+  }
+
+  const netMins=Math.max(0, grossMins-pauseMins);
+  if(!netMins||netMins<=0){showToast('Geen geldige netto tijd');return}
+  const cl=APP.clients.find(c=>c.id===clientId);
+  const proj=cl.projects.find(p=>p.id===projId);
+  HOURS.push({
+    ts:Date.now(),emp:APP.currentUser,date:selectedDate,
+    startTime:startTimeStr,endTime:endTimeStr,
+    grossMins,pauseMins,mins:netMins,
+    werktype,
+    clientId,clientName:cl.name,projectId:projId,projectName:proj.name
+  });
+  saveH();
+  showToast('✅ Uren opgeslagen');
+  timerStart=null; timerElapsedMins=0;
+  document.getElementById('timer-disp').textContent='00:00:00';
+  document.getElementById('timer-result').textContent='';
+  document.getElementById('h-pause').value='0';
+  updateDuration();
+  renderCal();renderDayLog();
+}
+
+function editHoursEntry(idx){
+  const h=HOURS[idx];
+  const box=document.getElementById('hours-edit-box');
+  // Build hour/min options
+  let hoursOpts='',minsOpts='';
+  for(let i=0;i<24;i++)hoursOpts+=`<option value="${pad(i)}" ${h.startTime&&h.startTime.startsWith(pad(i)+':')?'selected':''}>${pad(i)}</option>`;
+  const endH=h.endTime?h.endTime.split(':')[0]:'00';
+  const endM=h.endTime?h.endTime.split(':')[1]:'00';
+
+  const clientOpts=APP.clients.map(cl=>`<option value="${cl.id}" ${cl.id===h.clientId?'selected':''}>${cl.name}</option>`).join('');
+  const cl=APP.clients.find(c=>c.id===h.clientId)||{projects:[]};
+  const projOpts=cl.projects.map(p=>`<option value="${p.id}" ${p.id===h.projectId?'selected':''}>${p.name}</option>`).join('');
+
+  let startHOpts='',startMOpts='',endHOpts2='',endMOpts2='';
+  const startH2=h.startTime?h.startTime.split(':')[0]:'00';
+  const startM2=h.startTime?h.startTime.split(':')[1]:'00';
+  for(let i=0;i<24;i++){startHOpts+=`<option value="${pad(i)}" ${pad(i)===startH2?'selected':''}>${pad(i)}</option>`;endHOpts2+=`<option value="${pad(i)}" ${pad(i)===endH?'selected':''}>${pad(i)}</option>`}
+  for(let i=0;i<60;i+=15){startMOpts+=`<option value="${pad(i)}" ${pad(i)===startM2?'selected':''}>${pad(i)}</option>`;endMOpts2+=`<option value="${pad(i)}" ${pad(i)===endM?'selected':''}>${pad(i)}</option>`}
+
+  box.innerHTML=`
+    <div class="modal-title">Uren bewerken</div>
+    <div class="form-row"><div class="form-label">Klant</div><select class="form-select" id="edit-client" onchange="editClientChange(${idx},this)">${clientOpts}</select></div>
+    <div class="form-row"><div class="form-label">Project</div><select class="form-select" id="edit-project">${projOpts}</select></div>
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:.75rem;">
+      <span style="font-size:13px;color:#888;font-weight:600;width:60px;">Van</span>
+      <select class="scroll-select" id="edit-sh" onchange="calcEditDur()">${startHOpts}</select>
+      <span class="time-sep">:</span>
+      <select class="scroll-select" id="edit-sm" onchange="calcEditDur()">${startMOpts}</select>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:.75rem;">
+      <span style="font-size:13px;color:#888;font-weight:600;width:60px;">Tot</span>
+      <select class="scroll-select" id="edit-eh" onchange="calcEditDur()">${endHOpts2}</select>
+      <span class="time-sep">:</span>
+      <select class="scroll-select" id="edit-em" onchange="calcEditDur()">${endMOpts2}</select>
+    </div>
+    <div class="duration-display" id="edit-dur-display">Duur: ${Math.floor(h.mins/60)}u ${h.mins%60}m</div>
+    <div class="modal-actions">
+      <button class="btn-secondary" style="flex:1;" onclick="closeModal('hours-edit-modal')">Annuleren</button>
+      <button class="btn-primary" style="flex:1;" onclick="saveEditHours(${idx})">Opslaan</button>
+    </div>`;
+  openModal('hours-edit-modal');
+}
+
+function editClientChange(idx,sel){
+  const cl=APP.clients.find(c=>c.id===sel.value)||{projects:[]};
+  const ps=document.getElementById('edit-project');
+  ps.innerHTML=cl.projects.map(p=>`<option value="${p.id}">${p.name}</option>`).join('');
+}
+function calcEditDur(){
+  const sh=parseInt(document.getElementById('edit-sh').value)||0;
+  const sm=parseInt(document.getElementById('edit-sm').value)||0;
+  const eh=parseInt(document.getElementById('edit-eh').value)||0;
+  const em=parseInt(document.getElementById('edit-em').value)||0;
+  let mins=(eh*60+em)-(sh*60+sm);if(mins<0)mins+=24*60;
+  document.getElementById('edit-dur-display').textContent=`Duur: ${Math.floor(mins/60)}u ${mins%60}m`;
+}
+function saveEditHours(idx){
+  const clientId=document.getElementById('edit-client').value;
+  const projId=document.getElementById('edit-project').value;
+  const sh=parseInt(document.getElementById('edit-sh').value)||0;
+  const sm=parseInt(document.getElementById('edit-sm').value)||0;
+  const eh=parseInt(document.getElementById('edit-eh').value)||0;
+  const em=parseInt(document.getElementById('edit-em').value)||0;
+  let mins=(eh*60+em)-(sh*60+sm);if(mins<0)mins+=24*60;
+  const cl=APP.clients.find(c=>c.id===clientId)||{name:'?',projects:[]};
+  const proj=cl.projects.find(p=>p.id===projId)||{name:'?'};
+  HOURS[idx]={...HOURS[idx],clientId,clientName:cl.name,projectId:projId,projectName:proj.name,startTime:`${pad(sh)}:${pad(sm)}`,endTime:`${pad(eh)}:${pad(em)}`,mins};
+  saveH();closeModal('hours-edit-modal');renderDayLog();renderCal();showToast('✅ Uren bijgewerkt');
+}
+function deleteHoursEntry(idx){
+  if(!confirm('Uren verwijderen?'))return;
+  HOURS.splice(idx,1);saveH();renderDayLog();renderCal();showToast('Uren verwijderd');
+}
+
+// ══════════════════════════════════════════════
+// PROJECTS
+// ══════════════════════════════════════════════
+function renderProjects(){
+  const fs=document.getElementById('proj-filter-status').value;
+  const fc=document.getElementById('proj-filter-client').value;
+
+  // Populate client filter
+  const cfSel=document.getElementById('proj-filter-client');
+  const curCF=cfSel.value;
+  cfSel.innerHTML='<option value="">Alle klanten</option>'+APP.clients.map(cl=>`<option value="${cl.id}" ${curCF===cl.id?'selected':''}>${cl.name}</option>`).join('');
+
+  const c=document.getElementById('projects-content');c.innerHTML='';
+  let found=false;
+  APP.clients.forEach(cl=>{
+    if(fc&&cl.id!==fc)return;
+    cl.projects.forEach(proj=>{
+      if(fs&&proj.status!==fs)return;
+      found=true;
+      const card=document.createElement('div');
+      card.className=`proj-card status-${proj.status}`;
+      const tags=proj.tags&&proj.tags.length?proj.tags.slice(0,4).map(t=>`<span class="proj-tag active">${t}</span>`).join(''):'';
+      const projAddr=proj.address||cl.address||'';
+      const wazeUrl=projAddr?`https://waze.com/ul?q=${encodeURIComponent(projAddr)}&navigate=yes`:'';
+      card.innerHTML=`<div class="proj-header"><div><div class="proj-client">${cl.name}</div><div class="proj-name">${proj.name}</div></div><span class="proj-status-badge ${STATUS_CSS[proj.status]}">${STATUS_LABELS[proj.status]}</span></div>${projAddr?`<div class="proj-address" onclick="event.stopPropagation();openWaze('${projAddr.replace(/'/g,"\'")}')" style="cursor:pointer;color:#2980b9;text-decoration:underline;text-underline-offset:2px;">📍 ${projAddr} <span style="font-size:11px;">→ Waze</span></div>`:''}<div class="proj-tags">${tags}</div>`;
+      card.onclick=()=>openProjectDetail(cl.id,proj.id);
+      c.appendChild(card);
+    });
+  });
+  if(!found)c.innerHTML='<div class="empty-state"><div class="empty-icon">🏗️</div><div class="empty-text">Geen projecten gevonden</div></div>';
+}
+
+function openProjectDetail(clientId,projId){
+  const cl=APP.clients.find(c=>c.id===clientId);
+  const proj=cl.projects.find(p=>p.id===projId);
+  const box=document.getElementById('proj-detail-box');
+  const tags=APP.settings.projectTags||[];
+
+  const checklistHTML=tags.map(t=>{
+    const checked=(proj.tags||[]).includes(t);
+    const id='chk_'+t.replace(/\W/g,'_');
+    return`<label style="display:flex;align-items:center;gap:10px;padding:.625rem .75rem;background:${checked?'#f0f8f0':'#fff'};border:1px solid ${checked?'#a8d8a8':'#e8e8e4'};border-radius:10px;cursor:pointer;transition:all .15s;">
+      <input type="checkbox" id="${id}" ${checked?'checked':''} onchange="toggleProjTag('${clientId}','${projId}','${t}',this)" style="width:18px;height:18px;cursor:pointer;accent-color:#27ae60;" />
+      <span style="font-size:14px;font-weight:${checked?'600':'400'};">${t}</span>
+    </label>`;
+  }).join('');
+
+  const statusOpts=Object.entries(STATUS_LABELS).map(([v,l])=>`<option value="${v}" ${proj.status===v?'selected':''}>${l}</option>`).join('');
+
+  box.innerHTML=`
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:.875rem;">
+      <div><div style="font-size:18px;font-weight:700;">${cl.name}</div><div style="font-size:14px;color:#888;margin-top:2px;">${proj.name}</div></div>
+      <button class="btn-icon" onclick="closeModal('proj-detail-modal')">✕</button>
+    </div>
+    <div class="proj-detail-info">
+      <div class="proj-detail-row"><span class="proj-detail-label">📍 Adres</span>
+        <span class="proj-detail-val">${(proj.address||cl.address)?`<span onclick="openWaze('${(proj.address||cl.address||'').replace(/'/g,"\'")}')" style="cursor:pointer;color:#2980b9;text-decoration:underline;text-underline-offset:2px;">${proj.address||cl.address} <span style='font-size:11px;'>→ Waze</span></span>`:'—'}</span>
+      </div>
+      ${cl.phone?`<div class="proj-detail-row"><span class="proj-detail-label">📞 Klant</span><span class="proj-detail-val" style="display:flex;align-items:center;gap:8px;">${cl.phone}<button onclick="openWhatsApp('${cl.phone.replace(/\s/g,'')}','')" style="background:#25D366;color:#fff;border:none;border-radius:8px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer;">WhatsApp</button></span></div>`:''}
+      <div class="proj-detail-row"><span class="proj-detail-label">📊 Status</span>
+        <select class="form-select" style="padding:6px 10px;font-size:13px;" id="det-status" onchange="updateProjStatus('${clientId}','${projId}',this.value)">${statusOpts}</select>
+      </div>
+      <div class="proj-detail-row"><span class="proj-detail-label">📝 Notities</span>
+        <textarea class="form-input" style="min-height:60px;font-size:13px;resize:vertical;" id="det-notes" onblur="saveProjNotes('${clientId}','${projId}')">${proj.notes||''}</textarea>
+      </div>
+    </div>
+    <div style="font-size:13px;font-weight:700;margin-bottom:.75rem;margin-top:.25rem;">✅ Vereisten mee te nemen</div>
+    <div style="display:flex;flex-direction:column;gap:6px;" id="detail-checklist">${checklistHTML}</div>
+    <div class="modal-actions" style="margin-top:1rem;">
+      <button class="btn-secondary" style="flex:1;" onclick="closeModal('proj-detail-modal')">Sluiten</button>
+      <button class="btn-danger" style="flex:1;" onclick="deleteProject('${clientId}','${projId}')">🗑️ Verwijder</button>
+    </div>`;
+  openModal('proj-detail-modal');
+}
+
+function toggleProjTag(clientId,projId,tag,el){
+  const cl=APP.clients.find(c=>c.id===clientId);
+  const proj=cl.projects.find(p=>p.id===projId);
+  if(!proj.tags)proj.tags=[];
+  const i=proj.tags.indexOf(tag);
+  const checked=el.type==='checkbox'?el.checked:(i<0);
+  if(checked){ if(i<0)proj.tags.push(tag); }
+  else { if(i>=0)proj.tags.splice(i,1); }
+  // Update label styling
+  const lbl=el.closest('label');
+  if(lbl){
+    lbl.style.background=checked?'#f0f8f0':'#fff';
+    lbl.style.borderColor=checked?'#a8d8a8':'#e8e8e4';
+    const span=lbl.querySelector('span');
+    if(span)span.style.fontWeight=checked?'600':'400';
+  }
+  save();
+}
+function updateProjStatus(clientId,projId,status){
+  const cl=APP.clients.find(c=>c.id===clientId);
+  const proj=cl.projects.find(p=>p.id===projId);
+  proj.status=status;save();renderProjects();showToast('Status bijgewerkt');
+}
+function saveProjNotes(clientId,projId){
+  const cl=APP.clients.find(c=>c.id===clientId);
+  const proj=cl.projects.find(p=>p.id===projId);
+  proj.notes=document.getElementById('det-notes').value;save();
+}
+function deleteProject(clientId,projId){
+  if(!confirm('Project verwijderen?'))return;
+  const cl=APP.clients.find(c=>c.id===clientId);
+  cl.projects=cl.projects.filter(p=>p.id!==projId);
+  save();closeModal('proj-detail-modal');renderProjects();showToast('Project verwijderd');
+}
+
+function openNewProjectModal(){
+  const box=document.getElementById('proj-form-box');
+  const clientOpts=APP.clients.map(cl=>`<option value="${cl.id}">${cl.name}</option>`).join('');
+  const statusOpts=Object.entries(STATUS_LABELS).map(([v,l])=>`<option value="${v}">${l}</option>`).join('');
+  box.innerHTML=`
+    <div class="modal-title">Nieuw project</div>
+    <div class="form-row"><div class="form-label">Klant</div><select class="form-select" id="np-client">${clientOpts}</select></div>
+    <div class="form-row"><div class="form-label">Projectnaam</div><input class="form-input" id="np-name" placeholder="bv. Keuken verbouwing"/></div>
+    <div class="form-row"><div class="form-label">Status</div><select class="form-select" id="np-status">${statusOpts}</select></div>
+    <div class="form-row"><div class="form-label">Notities</div><textarea class="form-input" id="np-notes" style="min-height:60px;resize:vertical;" placeholder="Extra info..."></textarea></div>
+    <div class="modal-actions">
+      <button class="btn-secondary" style="flex:1;" onclick="closeModal('proj-form-modal')">Annuleren</button>
+      <button class="btn-primary" style="flex:1;" onclick="saveNewProject()">Opslaan</button>
+    </div>`;
+  openModal('proj-form-modal');
+}
+
+function saveNewProject(){
+  const clientId=document.getElementById('np-client').value;
+  const name=document.getElementById('np-name').value.trim();
+  const status=document.getElementById('np-status').value;
+  const notes=document.getElementById('np-notes').value.trim();
+  if(!name){showToast('Vul een projectnaam in');return}
+  const cl=APP.clients.find(c=>c.id===clientId);
+  cl.projects.push({id:'pr'+Date.now(),name,status,notes,tags:[]});
+  save();closeModal('proj-form-modal');renderProjects();showToast('✅ Project aangemaakt');
+}
+
+// ══════════════════════════════════════════════
+// CLIENTS MANAGER (in Settings, password protected)
+// ══════════════════════════════════════════════
+function openClientsManager(){
+  showPage('clients');
+}
+
+function renderClientsModal(){
+  const box=document.getElementById('clients-modal-box');
+  let html=`<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;"><div class="modal-title" style="margin-bottom:0;">Klantenbestand</div><button class="btn-icon" onclick="closeModal('clients-modal')">✕</button></div>`;
+  APP.clients.forEach((cl,ci)=>{
+    html+=`<div class="client-card">
+      <div class="client-hdr" onclick="this.nextElementSibling.style.display=this.nextElementSibling.style.display==='none'?'block':'none'">
+        <span class="client-hdr-name">${cl.name}</span>
+        <span style="font-size:12px;color:#888;">${cl.projects.length} project(en)</span>
+      </div>
+      <div class="client-body" style="display:none;">
+        <div class="form-row"><div class="form-label">Naam</div><input class="form-input" value="${cl.name}" onblur="updateClient(${ci},'name',this.value)" /></div>
+        <div class="form-row"><div class="form-label">Adres</div><input class="form-input" value="${cl.address||''}" onblur="updateClient(${ci},'address',this.value)" /></div>
+        <div style="font-size:12px;font-weight:700;color:#888;margin-bottom:.5rem;margin-top:.75rem;">PROJECTEN</div>`;
+    cl.projects.forEach((p,pi)=>{
+      html+=`<div class="proj-item-row">
+        <input class="form-input" style="font-size:13px;padding:6px 8px;flex:1;" value="${p.name}" onblur="updateProject(${ci},${pi},'name',this.value)" />
+        <button class="btn-icon" onclick="deleteProjectFromList(${ci},${pi})">🗑️</button>
+      </div>`;
+    });
+    html+=`<button class="btn-sm" style="margin-top:.5rem;width:100%;" onclick="addProjectToClient(${ci})">+ Project toevoegen</button>
+        <div style="margin-top:.75rem;"><button class="btn-sm" style="color:#c0392b;" onclick="deleteClient(${ci})">🗑️ Klant verwijderen</button></div>
+      </div>
+    </div>`;
+  });
+  html+=`<div style="margin-top:1rem;">
+    <div style="font-size:13px;font-weight:600;margin-bottom:.5rem;">Nieuwe klant toevoegen</div>
+    <div style="display:flex;gap:8px;margin-bottom:.5rem;"><input class="form-input" id="new-client-name" placeholder="Naam klant" style="flex:1;" /><input class="form-input" id="new-client-addr" placeholder="Adres" style="flex:1;" /></div>
+    <button class="btn-primary btn-full" onclick="addClient()">+ Klant toevoegen</button>
+  </div>`;
+  box.innerHTML=html;
+}
+
+function updateClient(ci,field,val){APP.clients[ci][field]=val;save()}
+function updateProject(ci,pi,field,val){APP.clients[ci].projects[pi][field]=val;save()}
+function deleteProjectFromList(ci,pi){if(!confirm('Project verwijderen?'))return;APP.clients[ci].projects.splice(pi,1);save();renderClientsModal()}
+function deleteClient(ci){if(!confirm('Klant en alle projecten verwijderen?'))return;APP.clients.splice(ci,1);save();renderClientsModal()}
+function addProjectToClient(ci){APP.clients[ci].projects.push({id:'pr'+Date.now(),name:'Nieuw project',status:'planned',tags:[],notes:''});save();renderClientsModal()}
+function addClient(){
+  const name=document.getElementById('new-client-name').value.trim();
+  const addr=document.getElementById('new-client-addr').value.trim();
+  if(!name){showToast('Vul een naam in');return}
+  APP.clients.push({id:'cl'+Date.now(),name,address:addr,projects:[]});
+  save();renderClientsModal();renderClientsPreview();showToast('✅ Klant toegevoegd');
+}
+
+function renderClientsPreview(){
+  const c=document.getElementById('clients-preview');
+  if(!c)return;
+  if(!APP.clients.length){c.innerHTML='<div style="padding:.875rem 1rem;font-size:13px;color:#888;">Geen klanten</div>';return}
+  c.innerHTML=APP.clients.map(cl=>`<div class="set-row"><label style="font-size:14px;">${cl.name}</label><span style="font-size:12px;color:#888;">${cl.projects.length} project(en)</span></div>`).join('');
+}
+
+// ══════════════════════════════════════════════
+// HISTORY
+// ══════════════════════════════════════════════
+function renderHistory(){
+  const selEmp=document.getElementById('hf-emp')?.value||'';
+  const selCat=document.getElementById('hf-cat')?.value||'';
+  const allEmps=[...new Set(APP.history.map(h=>h.user).filter(Boolean))];
+  document.getElementById('hf-emp').innerHTML='<option value="">Alle werknemers</option>'+allEmps.map(e=>`<option ${selEmp===e?'selected':''}>${e}</option>`).join('');
+  document.getElementById('hf-cat').innerHTML='<option value="">Alle categorieën</option>'+getCats().map(c=>`<option ${selCat===c.name?'selected':''}>${c.name}</option>`).join('');
+  let items=APP.history;
+  if(selEmp)items=items.filter(h=>h.user===selEmp);
+  if(selCat)items=items.filter(h=>h.cat===selCat);
+  const c=document.getElementById('history-content');
+  if(!items.length){c.innerHTML='<div class="empty-state"><div class="empty-icon">📋</div><div class="empty-text">Geen historiek</div></div>';return}
+  c.innerHTML=items.slice(0,100).map(it=>{
+    const label=it.len?`${it.sub} – ${it.len}mm`:it.sub;
+    const sign=it.diff>=0?'+':'';const cls=it.diff>=0?'in':'out';
+    const d=new Date(it.ts);const ds=`${pad(d.getDate())}/${pad(d.getMonth()+1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    return`<div style="background:#fff;border:1px solid #e8e8e4;border-radius:12px;padding:.75rem 1rem;margin-bottom:.5rem;"><div style="display:flex;justify-content:space-between;"><div style="font-size:14px;font-weight:700;flex:1;padding-right:8px;">${label}</div><div style="font-size:15px;font-weight:700;color:${it.diff>=0?'#27ae60':'#c0392b'}">${sign}${it.diff}</div></div><div style="font-size:12px;color:#888;margin-top:3px;">${it.cat} · ${it.user||'?'} · ${ds} · ${it.oldQty}→${it.newQty} st.</div></div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════
+// SETTINGS
+// ══════════════════════════════════════════════
+// Payroll calendar state
+let payCalYear=new Date().getFullYear(), payCalMonth=new Date().getMonth();
+let payRangeStart=null, payRangeEnd=null;
+
+function loadSettingsUI(){
+  document.getElementById('s-email').value=APP.settings.email||'';
+  document.getElementById('s-website').value=APP.settings.website||'';
+  document.getElementById('s-threshold').value=APP.settings.threshold||5;
+  renderEmpList();renderClientsPreview();renderTagsList();
+  document.querySelectorAll('.theme-dot').forEach(d=>d.classList.remove('active'));
+  const themes=['#1a1a1a','#2980b9','#27ae60','#e67e22','#8e44ad','#c0392b'];
+  const idx=themes.indexOf(APP.settings.theme||'#1a1a1a');
+  const dots=document.querySelectorAll('.theme-dot');
+  if(idx>=0&&dots[idx])dots[idx].classList.add('active');
+  const payEmp=document.getElementById('pay-emp');
+  if(payEmp) payEmp.innerHTML='<option value="">Alle werknemers</option>'+APP.employees.map(e=>`<option value="${e}">${e}</option>`).join('');
+  // Default: this month
+  setPayPeriod('month');
+}
+
+function fmtDate(d){ const dt=new Date(d); return dt.toLocaleDateString('nl-BE',{day:'numeric',month:'short',year:'numeric'}); }
+function dateToStr(d){ return d.toISOString().slice(0,10); }
+
+function setPayPeriod(period){
+  const now=new Date();
+  const y=now.getFullYear(), m=now.getMonth();
+  let from, to;
+  if(period==='today'){ from=to=dateToStr(now); }
+  else if(period==='week'){
+    const day=now.getDay()||7;
+    const mon=new Date(now); mon.setDate(now.getDate()-day+1);
+    const sun=new Date(mon); sun.setDate(mon.getDate()+6);
+    from=dateToStr(mon); to=dateToStr(sun);
+  }
+  else if(period==='month'){
+    from=`${y}-${String(m+1).padStart(2,'0')}-01`;
+    to=`${y}-${String(m+1).padStart(2,'0')}-${String(new Date(y,m+1,0).getDate()).padStart(2,'0')}`;
+  }
+  else if(period==='lastmonth'){
+    const lm=m===0?11:m-1; const ly=m===0?y-1:y;
+    from=`${ly}-${String(lm+1).padStart(2,'0')}-01`;
+    to=`${ly}-${String(lm+1).padStart(2,'0')}-${String(new Date(ly,lm+1,0).getDate()).padStart(2,'0')}`;
+  }
+  else if(period==='year'){ from=`${y}-01-01`; to=`${y}-12-31`; }
+  payRangeStart=from; payRangeEnd=to;
+  // Update calendar to show from month
+  payCalYear=parseInt(from.slice(0,4)); payCalMonth=parseInt(from.slice(5,7))-1;
+  renderPayCal();
+  updatePayRangeLabel();
+}
+
+function updatePayRangeLabel(){
+  const el=document.getElementById('pay-range-label');
+  if(!el)return;
+  if(payRangeStart&&payRangeEnd){
+    el.textContent=payRangeStart===payRangeEnd?fmtDate(payRangeStart):`${fmtDate(payRangeStart)} – ${fmtDate(payRangeEnd)}`;
+  } else if(payRangeStart){
+    el.textContent=`Vanaf ${fmtDate(payRangeStart)} — klik einddag`;
+  } else {
+    el.textContent='Klik een startdag';
+  }
+}
+
+function renderPayCal(){
+  const wrap=document.getElementById('pay-cal-wrap');
+  if(!wrap)return;
+  const monthNames=['Januari','Februari','Maart','April','Mei','Juni','Juli','Augustus','September','Oktober','November','December'];
+  const dayNames=['Ma','Di','Wo','Do','Vr','Za','Zo'];
+  const daysInMonth=new Date(payCalYear,payCalMonth+1,0).getDate();
+  const firstDay=(new Date(payCalYear,payCalMonth,1).getDay()+6)%7;
+  const todayStr=dateToStr(new Date());
+
+  // Days with hours
+  const datesWithHours=new Set(HOURS.map(h=>h.date));
+
+  let html=`<div style="background:#fff;border:1px solid #e8e8e4;border-radius:12px;overflow:hidden;">
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:.75rem 1rem;border-bottom:1px solid #f0f0ee;">
+      <button onclick="payCalPrev()" style="background:none;border:none;font-size:20px;cursor:pointer;padding:2px 8px;border-radius:6px;color:#555;">‹</button>
+      <span style="font-size:14px;font-weight:700;">${monthNames[payCalMonth]} ${payCalYear}</span>
+      <button onclick="payCalNext()" style="background:none;border:none;font-size:20px;cursor:pointer;padding:2px 8px;border-radius:6px;color:#555;">›</button>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px;padding:.5rem .5rem 0;">`;
+  dayNames.forEach(d=>html+=`<div style="text-align:center;font-size:10px;font-weight:700;color:#888;padding:.2rem 0;">${d}</div>`);
+  for(let i=0;i<firstDay;i++) html+=`<div></div>`;
+  for(let d=1;d<=daysInMonth;d++){
+    const ds=`${payCalYear}-${String(payCalMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const inRange=payRangeStart&&payRangeEnd&&ds>=payRangeStart&&ds<=payRangeEnd;
+    const isStart=ds===payRangeStart, isEnd=ds===payRangeEnd;
+    const isToday=ds===todayStr;
+    const hasH=datesWithHours.has(ds);
+    let bg='transparent', color=isToday?'#2980b9':'#1a1a1a', fw=isToday?'700':'400', border='transparent';
+    if(isStart||isEnd){ bg='#1a1a1a'; color='#fff'; fw='700'; }
+    else if(inRange){ bg='#e8e8e4'; }
+    html+=`<div onclick="payCalClick('${ds}')" style="text-align:center;padding:5px 2px;border-radius:7px;cursor:pointer;background:${bg};color:${color};font-weight:${fw};font-size:13px;position:relative;transition:background .1s;">
+      ${d}${hasH?`<span style="position:absolute;bottom:2px;left:50%;transform:translateX(-50%);width:4px;height:4px;border-radius:50%;background:${isStart||isEnd?'#fff':'#27ae60'};"></span>`:''}
+    </div>`;
+  }
+  html+=`</div><div style="height:.5rem;"></div></div>`;
+  wrap.innerHTML=html;
+}
+
+function payCalPrev(){ payCalMonth--; if(payCalMonth<0){payCalMonth=11;payCalYear--;} renderPayCal(); }
+function payCalNext(){ payCalMonth++; if(payCalMonth>11){payCalMonth=0;payCalYear++;} renderPayCal(); }
+
+function payCalClick(ds){
+  if(!payRangeStart||payRangeEnd){
+    // Start new selection
+    payRangeStart=ds; payRangeEnd=null;
+  } else {
+    // Set end (ensure start <= end)
+    if(ds<payRangeStart){ payRangeEnd=payRangeStart; payRangeStart=ds; }
+    else { payRangeEnd=ds; }
+  }
+  renderPayCal();
+  updatePayRangeLabel();
+}
+
+function calcPayroll(){
+  const fromVal=payRangeStart;
+  const toVal=payRangeEnd||payRangeStart;
+  const selEmp=document.getElementById('pay-emp').value;
+  if(!fromVal){showToast('Selecteer eerst een periode op de kalender');return}
+
+  const filtered=HOURS.filter(h=>h.date>=fromVal&&h.date<=toVal&&(!selEmp||h.emp===selEmp));
+
+  if(!filtered.length){
+    document.getElementById('payroll-result').innerHTML='<div style="font-size:13px;color:#888;text-align:center;padding:.75rem;">Geen uren in deze periode.</div>';
+    return;
+  }
+
+  const fmtM=m=>`${Math.floor(m/60)}u ${String(m%60).padStart(2,'0')}m`;
+
+  // Group per employee
+  const byEmp={};
+  filtered.forEach(h=>{
+    if(!byEmp[h.emp])byEmp[h.emp]={net:0,gross:0,pause:0,atelier:0,voorbereiding:0,plaatsen:0,days:new Set(),entries:[]};
+    byEmp[h.emp].net+=h.mins;
+    byEmp[h.emp].gross+=(h.grossMins||h.mins);
+    byEmp[h.emp].pause+=(h.pauseMins||0);
+    byEmp[h.emp][h.werktype||'plaatsen']=(byEmp[h.emp][h.werktype||'plaatsen']||0)+h.mins;
+    byEmp[h.emp].days.add(h.date);
+    byEmp[h.emp].entries.push(h);
+  });
+
+  let html='';
+  Object.entries(byEmp).forEach(([emp,d])=>{
+    // Detailed entries table
+    const sortedEntries=[...d.entries].sort((a,b)=>a.date.localeCompare(b.date));
+    const entriesHTML=sortedEntries.map(h=>{
+      const wt={atelier:'🏭',voorbereiding:'📋',plaatsen:'🔧'}[h.werktype||'plaatsen']||'🔧';
+      const dt=new Date(h.date+'T00:00:00').toLocaleDateString('nl-BE',{weekday:'short',day:'numeric',month:'short'});
+      const pauseStr=h.pauseMins?` (☕-${h.pauseMins}m)`:'';
+      return`<tr style="border-bottom:1px solid #f0f0ee;">
+        <td style="padding:5px 6px;font-size:12px;color:#555;">${dt}</td>
+        <td style="padding:5px 6px;font-size:12px;">${wt} ${h.werktype||'plaatsen'}</td>
+        <td style="padding:5px 6px;font-size:12px;color:#888;">${h.clientName||'?'} / ${h.projectName||'?'}</td>
+        <td style="padding:5px 6px;font-size:12px;text-align:right;font-weight:700;color:#2980b9;">${fmtM(h.mins)}${pauseStr}</td>
+      </tr>`;
+    }).join('');
+
+    html+=`<div style="background:#f9f9f7;border:1px solid #e8e8e4;border-radius:12px;padding:.875rem 1rem;margin-bottom:.875rem;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.75rem;">
+        <div style="font-size:15px;font-weight:700;">${emp}</div>
+        <div style="text-align:right;">
+          <div style="font-size:20px;font-weight:700;color:#2980b9;">${fmtM(d.net)}</div>
+          <div style="font-size:11px;color:#888;">${d.days.size} werkdag(en)</div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;font-size:12px;margin-bottom:.75rem;">
+        <div style="background:#fff;border:1px solid #e8e8e4;border-radius:8px;padding:5px 7px;"><div style="color:#888;font-size:10px;">BRUTO</div><div style="font-weight:700;">${fmtM(d.gross)}</div></div>
+        <div style="background:#fff;border:1px solid #e8e8e4;border-radius:8px;padding:5px 7px;"><div style="color:#888;font-size:10px;">PAUZE</div><div style="font-weight:700;">-${fmtM(d.pause)}</div></div>
+        <div style="background:#dbeeff;border:1px solid #b5d4f4;border-radius:8px;padding:5px 7px;"><div style="color:#1a5a8a;font-size:10px;">NETTO</div><div style="font-weight:700;color:#1a5a8a;">${fmtM(d.net)}</div></div>
+      </div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:.75rem;">
+        ${d.atelier?`<span style="font-size:11px;padding:2px 8px;border-radius:20px;background:#f0f0ee;">🏭 ${fmtM(d.atelier)}</span>`:''}
+        ${d.voorbereiding?`<span style="font-size:11px;padding:2px 8px;border-radius:20px;background:#f0f0ee;">📋 ${fmtM(d.voorbereiding)}</span>`:''}
+        ${d.plaatsen?`<span style="font-size:11px;padding:2px 8px;border-radius:20px;background:#f0f0ee;">🔧 ${fmtM(d.plaatsen)}</span>`:''}
+      </div>
+      <!-- Detail tabel -->
+      <details style="margin-bottom:.5rem;">
+        <summary style="font-size:12px;font-weight:700;color:#555;cursor:pointer;padding:.25rem 0;">📋 Gedetailleerd overzicht (${sortedEntries.length} rij(en))</summary>
+        <div style="overflow-x:auto;margin-top:.5rem;">
+          <table style="width:100%;border-collapse:collapse;">
+            <thead><tr style="border-bottom:1px solid #e8e8e4;">
+              <th style="padding:4px 6px;font-size:11px;color:#888;text-align:left;">Datum</th>
+              <th style="padding:4px 6px;font-size:11px;color:#888;text-align:left;">Type</th>
+              <th style="padding:4px 6px;font-size:11px;color:#888;text-align:left;">Klant / Project</th>
+              <th style="padding:4px 6px;font-size:11px;color:#888;text-align:right;">Netto</th>
+            </tr></thead>
+            <tbody>${entriesHTML}</tbody>
+          </table>
+        </div>
+      </details>
+      <button onclick="exportPayrollEmployee('${emp}','${fromVal}','${toVal}')" class="btn-sm" style="font-size:12px;width:100%;">📥 Exporteer CSV</button>
+    </div>`;
+  });
+
+  const totalNet=filtered.reduce((s,h)=>s+h.mins,0);
+  html=`<div style="background:#1a1a1a;color:#fff;border-radius:12px;padding:.875rem 1rem;margin-bottom:.875rem;display:flex;justify-content:space-between;align-items:center;">
+    <div><div style="font-size:13px;font-weight:700;">Totaal netto uren</div><div style="font-size:11px;opacity:.7;">${fromVal} → ${toVal}</div></div>
+    <div style="font-size:22px;font-weight:700;">${fmtM(totalNet)}</div>
+  </div>`+html;
+
+  document.getElementById('payroll-result').innerHTML=html;
+}
+
+function exportPayrollEmployee(emp,fromVal,toVal){
+  const rows=HOURS.filter(h=>h.emp===emp&&h.date>=fromVal&&h.date<=toVal);
+  let csv='Datum;Werknemer;Type;Klant;Project;Start;Einde;Bruto;Pauze;Netto\n';
+  rows.forEach(h=>{
+    const fmtM=m=>`${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`;
+    csv+=`"${h.date}";"${h.emp}";"${h.werktype||'plaatsen'}";"${h.clientName||''}";"${h.projectName||''}";"${h.startTime||''}";"${h.endTime||''}";"${fmtM(h.grossMins||h.mins)}";"${h.pauseMins||0} min";"${fmtM(h.mins)}"\n`;
+  });
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=`uren_${emp}_${fromVal}_${toVal}.csv`;a.click();
+  URL.revokeObjectURL(url);showToast('📥 CSV gedownload');
+}
+
+function renderTagsList(){
+  const el=document.getElementById('tags-list');if(!el)return;
+  const tags=APP.settings.projectTags||[];
+  el.innerHTML=tags.map((t,i)=>
+    `<div style="display:flex;align-items:center;justify-content:space-between;padding:.625rem 1rem;border-bottom:1px solid #f0f0ee;">
+      <span style="font-size:14px;">${t}</span>
+      <button class="btn-del" onclick="removeTag(${i})">🗑️</button>
+    </div>`
+  ).join('');
+}
+
+function removeTag(i){
+  if(!confirm('Vereiste verwijderen?'))return;
+  APP.settings.projectTags.splice(i,1);
+  save();renderTagsList();
+}
+
+function addTag(){
+  const input=document.getElementById('new-tag-input');
+  const val=input.value.trim();
+  if(!val){showToast('Vul een naam in');return}
+  if(!APP.settings.projectTags)APP.settings.projectTags=[];
+  APP.settings.projectTags.push(val);
+  input.value='';
+  save();renderTagsList();showToast('Vereiste toegevoegd');
+}
+function saveSettings(){
+  APP.settings.email=document.getElementById('s-email').value.trim();
+  APP.settings.website=document.getElementById('s-website').value.trim();
+  APP.settings.threshold=parseInt(document.getElementById('s-threshold').value)||5;
+  save();showToast('✅ Instellingen opgeslagen');
+}
+function setTheme(color,el){
+  APP.settings.theme=color;
+  document.querySelectorAll('.theme-dot').forEach(d=>d.classList.remove('active'));
+  el.classList.add('active');
+  save();showToast('Thema toegepast');
+}
+function renderEmpList(){
+  const isJoppe=isSuperAdmin(APP.currentUser);
+  document.getElementById('emp-list').innerHTML=APP.employees.map((emp,i)=>{
+    const perms=(APP.settings.permissions&&APP.settings.permissions[emp.name])||{};
+    const isSA=emp.role==='superadmin';
+    return`<div style="padding:.875rem 1rem;border-bottom:1px solid #f0f0ee;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.5rem;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div class="emp-avatar">${emp.name.slice(0,2).toUpperCase()}</div>
+          <span style="font-size:14px;font-weight:600;">${emp.name}${isSA?' 👑':''}</span>
+        </div>
+        ${!isSA?`<button class="btn-del" onclick="removeEmp(${i})">Verwijder</button>`:''}
+      </div>
+      ${isSA
+        ?`<div style="font-size:11px;color:#888;">Volledige toegang — kan wachtwoorden beheren</div>`
+        :`<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:.5rem;">
+          <label style="display:flex;align-items:center;gap:6px;font-size:12px;padding:4px 10px;border-radius:20px;cursor:pointer;background:${perms.clients?'#dbeeff':'#f0f0ee'};border:1px solid ${perms.clients?'#b5d4f4':'#ddd'};">
+            <input type="checkbox" ${perms.clients?'checked':''} onchange="toggleEmpPerm('${emp.name}','clients',this.checked)" style="accent-color:#2980b9;" />
+            👥 Klanten
+          </label>
+          <label style="display:flex;align-items:center;gap:6px;font-size:12px;padding:4px 10px;border-radius:20px;cursor:pointer;background:${perms.settings?'#fdf0d5':'#f0f0ee'};border:1px solid ${perms.settings?'#fac775':'#ddd'};">
+            <input type="checkbox" ${perms.settings?'checked':''} onchange="toggleEmpPerm('${emp.name}','settings',this.checked)" style="accent-color:#e67e22;" />
+            ⚙️ Instellingen
+          </label>
+        </div>`
+      }
+      ${isJoppe?`<div style="display:flex;align-items:center;gap:8px;margin-top:.25rem;">
+        <span style="font-size:12px;color:#888;white-space:nowrap;">🔑 Wachtwoord:</span>
+        <input type="text" value="${emp.password}" onchange="changeEmpPassword(${i},this.value)"
+          style="flex:1;padding:6px 10px;border:1px solid #ddd;border-radius:8px;font-size:13px;background:#f9f9f7;min-width:0;" />
+      </div>`:''}
+    </div>`;
+  }).join('');
+}
+
+function changeEmpPassword(i, newPw){
+  if(!newPw.trim()){showToast('Wachtwoord mag niet leeg zijn');return;}
+  APP.employees[i].password=newPw.trim();
+  save();
+  showToast('✅ Wachtwoord gewijzigd voor '+APP.employees[i].name);
+}
+
+function toggleEmpPerm(empName,area,val){
+  if(!APP.settings.permissions)APP.settings.permissions={};
+  if(!APP.settings.permissions[empName])APP.settings.permissions[empName]={};
+  APP.settings.permissions[empName][area]=val;
+  save();
+  showToast(val?`✅ ${empName}: toegang tot ${area}`:`❌ ${empName}: geen toegang tot ${area}`);
+}
+function addEmployee(){
+  const name=document.getElementById('new-emp').value.trim();
+  if(!name){showToast('Vul een naam in');return}
+  if(APP.employees.find(e=>e.name===name)){showToast('Naam bestaat al');return}
+  APP.employees.push({name,password:'Test',role:'user'});
+  document.getElementById('new-emp').value='';
+  save();renderEmpList();showToast('✅ '+name+' toegevoegd (wachtwoord: Test)');
+}
+function removeEmp(i){
+  if(APP.employees[i].role==='superadmin'){showToast('Kan superadmin niet verwijderen');return}
+  if(!confirm(`Werknemer "${APP.employees[i].name}" verwijderen?`))return;
+  APP.employees.splice(i,1);save();renderEmpList();
+}
+
+// ══════════════════════════════════════════════
+// EXPORT
+// ══════════════════════════════════════════════
+function exportCSV(){
+  let csv='Datum;Werknemer;Categorie;Artikel;Lengte;Actie;Oud;Nieuw;Verschil\n';
+  APP.history.forEach(h=>{
+    const d=new Date(h.ts).toLocaleString('nl-BE');
+    csv+=`"${d}";"${h.user||''}";"${h.cat}";"${h.sub}";"${h.len||''}";"${h.diff>=0?'in':'uit'}";"${h.oldQty}";"${h.newQty}";"${h.diff}"\n`;
+  });
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download='stockbeheer_historiek.csv';a.click();
+  URL.revokeObjectURL(url);showToast('📥 CSV gedownload');
+}
+
+// ══════════════════════════════════════════════
+// MODAL HELPERS
+// ══════════════════════════════════════════════
+function openModal(id){document.getElementById(id).classList.add('open')}
+function closeModal(id){document.getElementById(id).classList.remove('open')}
+// Close on backdrop click
+document.querySelectorAll('.modal-overlay').forEach(m=>{
+  m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open')});
+});
+
+// ══════════════════════════════════════════════
+// TOAST
+// ══════════════════════════════════════════════
+let _tt=null;
+function showToast(msg){
+  const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  if(_tt)clearTimeout(_tt);_tt=setTimeout(()=>t.classList.remove('show'),2800);
+}
+
+
+// ══════════════════════════════════════════════
+// ADD PRODUCT MODAL
+// ══════════════════════════════════════════════
+let apPhotoData = null;
+
+function openAddProductModal(preselectedCatId){
+  apPhotoData = null;
+  apCurrentCatId = preselectedCatId || null;
+  // Fill category dropdown
+  const sel = document.getElementById('ap-cat-sel');
+  if(sel){
+    sel.innerHTML = '<option value="">Selecteer categorie...</option>' +
+      getCats().map(c => `<option value="${c.id}" ${c.id===preselectedCatId?'selected':''}>${c.name}</option>`).join('');
+  }
+  // Reset all fields
+  ['ap-sub','ap-variant','ap-url','ap-order-qty'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  document.getElementById('ap-qty').value='0';
+  document.getElementById('ap-min').value=APP.settings.threshold||'5';
+  document.getElementById('ap-email').value=APP.settings.email||'';
+  document.getElementById('ap-unit').value='stuks';
+  const lbl=document.getElementById('ap-photo-label');if(lbl)lbl.textContent='Foto kiezen';
+  const wrap=document.getElementById('ap-photo-wrap');if(wrap)wrap.innerHTML='<span style="font-size:22px;">📷</span>';
+  const titleEl=document.getElementById('ap-modal-title');
+  if(titleEl){
+    if(preselectedCatId){
+      const cat=getCats().find(c=>c.id===preselectedCatId);
+      if(cat)titleEl.textContent='Product toevoegen — '+cat.name;
+    } else {
+      titleEl.textContent='Product toevoegen';
+    }
+  }
+  openModal('add-product-modal');
+}
+
+function apCatSelChange(){
+  const val=document.getElementById('ap-cat-sel').value;
+  apCurrentCatId=val||null;
+}
+
+function apCatChange(){ /* legacy */ }
+
+function saveNewProduct(){
+  // Get catId from dropdown or preselected
+  const selEl=document.getElementById('ap-cat-sel');
+  const catId=(selEl&&selEl.value)?selEl.value:apCurrentCatId;
+  const subRaw = document.getElementById('ap-sub').value.trim();
+  const variant = document.getElementById('ap-variant').value.trim();
+  const qty = parseInt(document.getElementById('ap-qty').value) || 0;
+  const minQty = parseInt(document.getElementById('ap-min').value) || 0;
+  const unit = document.getElementById('ap-unit').value;
+  const url = document.getElementById('ap-url').value.trim();
+  const orderQty = parseInt(document.getElementById('ap-order-qty').value) || 0;
+  const email = document.getElementById('ap-email').value.trim();
+
+  if(!catId){ showToast('Geen categorie geselecteerd'); return; }
+  if(!variant){ showToast('Vul een naam / variant in'); return; }
+
+  const cat = getCats().find(c => c.id === catId);
+  if(!cat){ showToast('Categorie niet gevonden'); return; }
+  if(!APP.inventory[catId]) APP.inventory[catId] = {};
+
+  const itemData = { qty, minQty, unit, orderUrl: url, orderQty, alertEmail: email };
+  let photoKey;
+  let histSub = variant;
+  let histLen = null;
+
+  if(subRaw){
+    if(!APP.inventory[catId][subRaw]) APP.inventory[catId][subRaw] = {};
+    APP.inventory[catId][subRaw][variant] = itemData;
+    photoKey = 'sub_' + catId + '_' + subRaw.replace(/[^a-z0-9]/gi,'_');
+    histSub = subRaw; histLen = variant;
+    if(!cat.subs) cat.subs = [];
+    if(!cat.subs.includes(subRaw)) cat.subs.push(subRaw);
+  } else {
+    APP.inventory[catId][variant] = itemData;
+    photoKey = 'item_' + catId + '_' + variant.replace(/[^a-z0-9]/gi,'_');
+    if(!cat.subs) cat.subs = [];
+    if(!cat.subs.includes(variant)) cat.subs.push(variant);
+  }
+
+  if(apPhotoData){ if(!APP.photos)APP.photos={}; APP.photos[photoKey]=apPhotoData; }
+  APP.history.unshift({ ts: Date.now(), user: APP.currentUser, cat: cat.name, sub: histSub, len: histLen, diff: qty, oldQty: 0, newQty: qty });
+
+  save(); updateAlertBadge();
+  closeModal('add-product-modal');
+  showToast('✅ ' + (subRaw ? subRaw+' / ' : '') + variant + ' toegevoegd aan ' + cat.name);
+  openCat(catId); // Go back into the category view
+}
+
+
+
+
+
+
+// ══════════════════════════════════════════════
+// ADD CATEGORY MODAL FUNCTIONS
+// ══════════════════════════════════════════════
+let ncCatPhotoData = null;
+
+function openAddCategoryModal(){
+  ncCatPhotoData = null;
+  const nameEl = document.getElementById('nc-cat-name');
+  if(nameEl) nameEl.value = '';
+  const wrap = document.getElementById('nc-cat-photo-wrap');
+  if(wrap) wrap.innerHTML = '<span style="font-size:28px;">📷</span>';
+  const rmBtn = document.getElementById('nc-cat-remove-btn');
+  if(rmBtn) rmBtn.style.display = 'none';
+  openModal('add-category-modal');
+  setTimeout(()=>{ const el=document.getElementById('nc-cat-name'); if(el)el.focus(); }, 150);
+}
+
+function ncPickPhoto(){
+  const input = document.createElement('input');
+  input.type = 'file'; input.accept = 'image/*';
+  input.onchange = e => {
+    const file = e.target.files[0]; if(!file) return;
+    const reader = new FileReader();
+    reader.onload = re => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const max = 600;
+        let w = img.width, h = img.height;
+        if(w>max||h>max){if(w>h){h=Math.round(h*max/w);w=max;}else{w=Math.round(w*max/h);h=max;}}
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        ncCatPhotoData = canvas.toDataURL('image/jpeg', 0.82);
+        const wrap = document.getElementById('nc-cat-photo-wrap');
+        if(wrap) wrap.innerHTML = '<img src="'+ncCatPhotoData+'" style="width:100%;height:100%;object-fit:cover;" />';
+        const rmBtn = document.getElementById('nc-cat-remove-btn');
+        if(rmBtn) rmBtn.style.display = 'block';
+      };
+      img.src = re.target.result;
+    };
+    reader.readAsDataURL(file);
+  };
+  input.click();
+}
+
+function ncRemovePhoto(){
+  ncCatPhotoData = null;
+  const wrap = document.getElementById('nc-cat-photo-wrap');
+  if(wrap) wrap.innerHTML = '<span style="font-size:28px;">📷</span>';
+  const rmBtn = document.getElementById('nc-cat-remove-btn');
+  if(rmBtn) rmBtn.style.display = 'none';
+}
+
+// ══════════════════════════════════════════════
+// ADD PRODUCT PHOTO
+// ══════════════════════════════════════════════
+function apPickPhoto(){
+  const input = document.createElement('input');
+  input.type = 'file'; input.accept = 'image/*';
+  input.onchange = e => {
+    const file = e.target.files[0]; if(!file) return;
+    const reader = new FileReader();
+    reader.onload = re => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const max = 600;
+        let w = img.width, h = img.height;
+        if(w>max||h>max){if(w>h){h=Math.round(h*max/w);w=max;}else{w=Math.round(w*max/h);h=max;}}
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        apPhotoData = canvas.toDataURL('image/jpeg', 0.82);
+        const label = document.getElementById('ap-photo-label');
+        if(label) label.textContent = 'Foto gekozen ✓';
+        const wrap = document.getElementById('ap-photo-wrap');
+        if(wrap) wrap.innerHTML = '<img src="'+apPhotoData+'" style="width:100%;height:100%;object-fit:cover;cursor:pointer;" onclick="if(confirm(\'Foto verwijderen?\')){\''+
+          'apPhotoData=null;document.getElementById(\'ap-photo-wrap\').innerHTML=\'<span style=\"font-size:22px;\">📷</span>\';'+
+          'document.getElementById(\'ap-photo-label\').textContent=\'Foto kiezen\';}" />';
+      };
+      img.src = re.target.result;
+    };
+    reader.readAsDataURL(file);
+  };
+  input.click();
+}
+
+// ══════════════════════════════════════════════
+// WAZE + WHATSAPP HELPERS
+// ══════════════════════════════════════════════
+function openWaze(address){
+  if(!address)return;
+  const encoded=encodeURIComponent(address);
+  // Try Waze deep link first, fallback to Google Maps
+  const wazeUrl='https://waze.com/ul?q='+encoded+'&navigate=yes';
+  window.open(wazeUrl,'_blank');
+}
+
+function openWhatsApp(phone, message){
+  if(!phone){showToast('Geen telefoonnummer beschikbaar');return;}
+  // Clean phone: remove spaces, dashes, brackets; ensure international format
+  let clean=phone.replace(/[\s\-\(\)]/g,'');
+  // Convert Belgian 0xxx to +32xxx
+  if(clean.startsWith('0')&&!clean.startsWith('00')){clean='+32'+clean.slice(1);}
+  else if(clean.startsWith('00')){clean='+'+clean.slice(2);}
+  const msg=message?encodeURIComponent(message):'';
+  window.open('https://wa.me/'+clean+(msg?'?text='+msg:''),'_blank');
+}
+
+function inviteToApp(){
+  const appUrl=window.location.href;
+  const msg=encodeURIComponent('Hé! Ik nodig je uit voor StockBeheer Pro. Open de app via deze link en log in met je naam + wachtwoord Test:\n'+appUrl);
+  window.open('https://wa.me/?text='+msg,'_blank');
+}
+
+// ══════════════════════════════════════════════
+// CLIENTS PAGE (beveiligd tabblad)
+// ══════════════════════════════════════════════
+function renderClientsPage(filter=''){
+  const c=document.getElementById('clients-page-content');
+
+  // Search bar (always rendered above list)
+  const searchBar=`<div style="margin-bottom:.875rem;">
+    <input class="form-input" id="client-search" placeholder="🔍  Zoek op naam, e-mail of nummer..." value="${filter}" oninput="renderClientsPage(this.value)" style="background:#fff;" />
+  </div>`;
+
+  const q=(filter||'').toLowerCase().trim();
+  const filtered=APP.clients.filter(cl=>
+    !q ||
+    cl.name.toLowerCase().includes(q) ||
+    (cl.email||'').toLowerCase().includes(q) ||
+    (cl.phone||'').replace(/\s/g,'').includes(q.replace(/\s/g,''))
+  );
+
+  if(!APP.clients.length){
+    c.innerHTML=searchBar+'<div class="empty-state"><div class="empty-icon">👥</div><div class="empty-text">Geen klanten</div><div class="empty-sub">Voeg een klant toe via de + knop</div></div>';
+    return;
+  }
+  if(!filtered.length){
+    c.innerHTML=searchBar+'<div class="empty-state"><div class="empty-icon">🔍</div><div class="empty-text">Geen resultaten</div></div>';
+    setTimeout(()=>{ const el=document.getElementById('client-search'); if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length);} },50);
+    return;
+  }
+
+  const cards=filtered.map(cl=>{
+    const projCount=cl.projects?cl.projects.length:0;
+    const phoneClean=(cl.phone||'').replace(/[\s\-\(\)]/g,'');
+    return`<div class="card" style="cursor:pointer;">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:.5rem;" onclick="openClientDetail('${cl.id}')">
+        <div>
+          <div style="font-size:16px;font-weight:700;">${cl.name}</div>
+          ${cl.phone?`<div style="font-size:13px;color:#555;margin-top:4px;display:flex;align-items:center;gap:8px;">
+            <span>📞 ${cl.phone}</span>
+            <button onclick="event.stopPropagation();openWhatsApp('${phoneClean}','')" style="background:#25D366;color:#fff;border:none;border-radius:8px;padding:3px 9px;font-size:11px;font-weight:700;cursor:pointer;">WhatsApp</button>
+          </div>`:''}
+          ${cl.email?`<div style="font-size:13px;color:#2980b9;margin-top:3px;cursor:pointer;" onclick="event.stopPropagation();window.location.href='mailto:${cl.email}'">✉️ ${cl.email}</div>`:''}
+        </div>
+        <span style="font-size:12px;color:#888;background:#f0f0ee;padding:3px 10px;border-radius:20px;flex-shrink:0;">${projCount} project(en)</span>
+      </div>
+      ${cl.address?`<div style="font-size:12px;color:#888;margin-top:2px;" onclick="openClientDetail('${cl.id}')">📍 ${cl.address}</div>`:''}
+    </div>`;
+  }).join('');
+
+  c.innerHTML=searchBar+cards;
+  // Restore focus if was searching
+  if(filter){
+    setTimeout(()=>{ const el=document.getElementById('client-search'); if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length);} },50);
+  }
+}
+
+function openClientDetail(clientId){
+  const cl=APP.clients.find(c=>c.id===clientId);
+  const box=document.getElementById('client-detail-box');
+  const tags=APP.settings.projectTags||[];
+
+  const projectsHTML=cl.projects&&cl.projects.length
+    ?cl.projects.map((proj,pi)=>{
+      const statusCss={planned:'ps-planned',inprogress:'ps-inprogress',ready:'ps-ready',placed:'ps-placed'};
+      const statusLbl={planned:'Gepland',inprogress:'In uitvoering',ready:'Klaar',placed:'Geplaatst'};
+      const checkedTags=tags.filter(t=>(proj.tags||[]).includes(t));
+      const gpsLabel=proj.gpsLat?`📌 GPS vastgelegd`:'';
+      return`<div style="background:#f9f9f7;border:1px solid #e8e8e4;border-radius:12px;padding:.875rem 1rem;margin-bottom:.5rem;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.5rem;">
+          <div style="font-size:14px;font-weight:700;">${proj.name}</div>
+          <span class="proj-status-badge ${statusCss[proj.status]||'ps-planned'}">${statusLbl[proj.status]||'Gepland'}</span>
+        </div>
+        <!-- Inline address edit -->
+        <div style="margin-bottom:.5rem;">
+          <div style="font-size:11px;font-weight:700;color:#888;margin-bottom:3px;">PROJECTADRES</div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <input class="form-input" id="pa_${clientId}_${pi}" value="${proj.address||''}" placeholder="Straat 1, 0000 Gemeente" style="font-size:13px;padding:7px 10px;flex:1;" onblur="saveProjAddress('${clientId}',${pi})" />
+            ${proj.address?`<button onclick="openWaze('${(proj.address||'').replace(/'/g,"\'")}') " style="background:#2980b9;color:#fff;border:none;border-radius:8px;padding:6px 10px;font-size:12px;cursor:pointer;white-space:nowrap;flex-shrink:0;">🗺️ Waze</button>`:''}
+          </div>
+          <div style="display:flex;gap:6px;margin-top:5px;align-items:center;">
+            <button onclick="captureGPS('${clientId}',${pi})" style="background:${proj.gpsLat?'#27ae60':'#f0f0ee'};color:${proj.gpsLat?'#fff':'#555'};border:none;border-radius:8px;padding:5px 10px;font-size:12px;cursor:pointer;flex-shrink:0;">📍 ${proj.gpsLat?'GPS vastgelegd ✓':'Zet locatie vast'}</button>
+            ${proj.gpsLat?`<button onclick="openGPS('${proj.gpsLat}','${proj.gpsLng}')" style="background:#e67e22;color:#fff;border:none;border-radius:8px;padding:5px 10px;font-size:12px;cursor:pointer;">🧭 Navigeer naar GPS</button>`:''}
+          </div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:.5rem;">
+          ${tags.map(t=>{
+            const on=(proj.tags||[]).includes(t);
+            const pid='cpchk_'+pi+'_'+t.replace(/[^a-z0-9]/gi,'_');
+            return`<label style="display:flex;align-items:center;gap:5px;font-size:12px;padding:4px 8px;border-radius:20px;cursor:pointer;background:${on?'#d5f0d5':'#fff'};border:1px solid ${on?'#a8d8a8':'#ddd'};color:${on?'#1e6e1e':'#555'};">
+              <input type="checkbox" id="${pid}" ${on?'checked':''} onchange="toggleProjTagByIdx('${clientId}',${pi},'${t}',this)" style="width:13px;height:13px;accent-color:#27ae60;" />
+              ${t}
+            </label>`;
+          }).join('')}
+        </div>
+        ${proj.notes?`<div style="font-size:12px;color:#888;font-style:italic;margin-bottom:.375rem;">${proj.notes}</div>`:''}
+        ${(()=>{
+          const projHours=HOURS.filter(h=>h.clientId===clientId&&h.projectId===proj.id);
+          if(!projHours.length)return'';
+          const fmtM=m=>`${Math.floor(m/60)}u ${String(m%60).padStart(2,'0')}m`;
+          const totalNet=projHours.reduce((s,h)=>s+h.mins,0);
+          // Per employee
+          const byEmp={};
+          projHours.forEach(h=>{
+            if(!byEmp[h.emp])byEmp[h.emp]={net:0,atelier:0,voorbereiding:0,plaatsen:0,entries:[]};
+            byEmp[h.emp].net+=h.mins;
+            byEmp[h.emp][h.werktype||'plaatsen']+=h.mins;
+            byEmp[h.emp].entries.push(h);
+          });
+          const empRows=Object.entries(byEmp).map(([emp,ed])=>{
+            const entryRows=[...ed.entries].sort((a,b)=>a.date.localeCompare(b.date)).map(h=>{
+              const wt={atelier:'🏭',voorbereiding:'📋',plaatsen:'🔧'}[h.werktype||'plaatsen'];
+              const dt=new Date(h.date+'T00:00:00').toLocaleDateString('nl-BE',{day:'numeric',month:'short'});
+              const pauseStr=h.pauseMins?` (pauze: ${h.pauseMins}m)`:'';
+              return`<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #f5f5f3;font-size:11px;">
+                <span style="color:#888;">${dt} ${wt} ${h.werktype||'plaatsen'}</span>
+                <span style="font-weight:600;color:#2980b9;">${fmtM(h.mins)}${pauseStr}</span>
+              </div>`;
+            }).join('');
+            return`<div style="margin-bottom:.375rem;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">
+                <span style="font-size:12px;font-weight:700;">${emp}</span>
+                <span style="font-size:12px;font-weight:700;color:#2980b9;">${fmtM(ed.net)}</span>
+              </div>
+              <div style="padding:0 4px;">${entryRows}</div>
+            </div>`;
+          }).join('');
+          return`<div style="background:#fff;border:1px solid #e8e8e4;border-radius:8px;padding:.75rem;margin-bottom:.375rem;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.5rem;">
+              <div style="font-size:11px;font-weight:700;color:#888;">⏱️ UREN GEREGISTREERD</div>
+              <span style="font-size:13px;font-weight:700;color:#2980b9;">${fmtM(totalNet)} totaal</span>
+            </div>
+            ${empRows}
+          </div>`;
+        })()}
+        <div style="display:flex;gap:6px;margin-top:.375rem;">
+          <button class="btn-sm" style="font-size:12px;color:#c0392b;" onclick="deleteProjectInline('${clientId}',${pi})">🗑️ Verwijder</button>
+        </div>
+      </div>`;
+    }).join('')
+    :'<div style="font-size:13px;color:#888;padding:.5rem 0;">Nog geen projecten.</div>';
+
+  box.innerHTML=`
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">
+      <div style="font-size:18px;font-weight:700;">${cl.name}</div>
+      <button class="btn-icon" onclick="closeModal('client-detail-modal')">✕</button>
+    </div>
+
+    <div style="background:#f9f9f7;border-radius:12px;padding:1rem;margin-bottom:1rem;">
+      <div class="form-row"><div class="form-label">Naam</div><input class="form-input" id="cd-name" value="${cl.name||''}" /></div>
+      <div class="form-row"><div class="form-label">Telefoonnummer</div><input class="form-input" type="tel" id="cd-phone" value="${cl.phone||''}" placeholder="+32 xxx xx xx xx" /></div>
+      <div class="form-row"><div class="form-label">E-mail</div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input class="form-input" type="email" id="cd-email" value="${cl.email||''}" placeholder="klant@email.com" style="flex:1;" />
+          ${cl.email?`<button onclick="window.location.href='mailto:${cl.email}'" style="background:#2980b9;color:#fff;border:none;border-radius:8px;padding:8px 12px;font-size:13px;cursor:pointer;white-space:nowrap;flex-shrink:0;">✉️ Mail</button>`:''}
+        </div>
+      </div>
+      <div class="form-row" style="margin-bottom:0;"><div class="form-label">Adres klant</div><input class="form-input" id="cd-address" value="${cl.address||''}" placeholder="Straat 1, 0000 Gemeente" /></div>
+    </div>
+    <button class="btn-primary btn-full" onclick="saveClientDetails('${clientId}')" style="margin-bottom:1rem;">💾 Klantgegevens opslaan</button>
+
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.75rem;">
+      <div style="font-size:15px;font-weight:700;">Projecten</div>
+      <button class="btn-sm" onclick="addProjectFromDetail('${clientId}')">+ Project</button>
+    </div>
+    <div id="cd-projects">${projectsHTML}</div>
+
+    <div class="modal-actions" style="margin-top:.75rem;">
+      <button class="btn-secondary" style="flex:1;" onclick="closeModal('client-detail-modal')">Sluiten</button>
+      <button class="btn-danger" style="flex:1;" onclick="deleteClientFull('${clientId}')">🗑️ Verwijder klant</button>
+    </div>`;
+  openModal('client-detail-modal');
+}
+
+function saveClientDetails(clientId){
+  const cl=APP.clients.find(c=>c.id===clientId);
+  cl.name=document.getElementById('cd-name').value.trim()||cl.name;
+  cl.phone=document.getElementById('cd-phone').value.trim();
+  cl.email=document.getElementById('cd-email').value.trim();
+  cl.address=document.getElementById('cd-address').value.trim();
+  save();renderClientsPage();showToast('✅ Klantgegevens opgeslagen');
+}
+
+function toggleProjTagByIdx(clientId,pi,tag,el){
+  const cl=APP.clients.find(c=>c.id===clientId);
+  const proj=cl.projects[pi];
+  if(!proj.tags)proj.tags=[];
+  const i=proj.tags.indexOf(tag);
+  if(i>=0)proj.tags.splice(i,1);else proj.tags.push(tag);
+  el.closest('label').style.background=el.checked?'#d5f0d5':'#fff';
+  el.closest('label').style.borderColor=el.checked?'#a8d8a8':'#ddd';
+  el.closest('label').style.color=el.checked?'#1e6e1e':'#555';
+  save();
+}
+
+function addProjectFromDetail(clientId){
+  const cl=APP.clients.find(c=>c.id===clientId);
+  const name=prompt('Naam van het project:');
+  if(!name)return;
+  cl.projects.push({id:'pr'+Date.now(),name,address:'',status:'planned',tags:[],notes:''});
+  save();openClientDetail(clientId);
+}
+
+function saveProjAddress(clientId,pi){
+  const cl=APP.clients.find(c=>c.id===clientId);
+  const inputId='pa_'+clientId+'_'+pi;
+  const el=document.getElementById(inputId);
+  if(!el)return;
+  cl.projects[pi].address=el.value.trim();
+  save();
+}
+
+function captureGPS(clientId,pi){
+  const pw=prompt('Voer het wachtwoord in om de locatie vast te leggen:');
+  if(pw!=='Test'){showToast('Fout wachtwoord');return;}
+  if(!navigator.geolocation){showToast('GPS niet beschikbaar op dit apparaat');return;}
+  showToast('📍 GPS wordt bepaald...');
+  navigator.geolocation.getCurrentPosition(
+    pos=>{
+      const cl=APP.clients.find(c=>c.id===clientId);
+      cl.projects[pi].gpsLat=pos.coords.latitude.toFixed(6);
+      cl.projects[pi].gpsLng=pos.coords.longitude.toFixed(6);
+      save();
+      showToast('✅ Locatie vastgelegd!');
+      openClientDetail(clientId);
+    },
+    err=>{
+      showToast('❌ GPS mislukt: '+err.message);
+    },
+    {enableHighAccuracy:true,timeout:10000}
+  );
+}
+
+function openGPS(lat,lng){
+  const wazeUrl='https://waze.com/ul?ll='+lat+','+lng+'&navigate=yes';
+  window.open(wazeUrl,'_blank');
+}
+
+function deleteProjectInline(clientId,pi){
+  if(!confirm('Project verwijderen?'))return;
+  const cl=APP.clients.find(c=>c.id===clientId);
+  cl.projects.splice(pi,1);
+  save();openClientDetail(clientId);renderClientsPage();
+}
+
+function deleteClientFull(clientId){
+  if(!confirm('Klant en alle projecten definitief verwijderen?'))return;
+  APP.clients=APP.clients.filter(c=>c.id!==clientId);
+  save();closeModal('client-detail-modal');renderClientsPage();showToast('Klant verwijderd');
+}
+
+function openAddClientModal(){
+  const box=document.getElementById('add-client-box');
+  box.innerHTML=`
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">
+      <div style="font-size:18px;font-weight:700;">Nieuwe klant</div>
+      <button class="btn-icon" onclick="closeModal('add-client-modal')">✕</button>
+    </div>
+    <div class="form-row"><div class="form-label">Naam *</div><input class="form-input" id="nc-name" placeholder="Voor- en achternaam of bedrijfsnaam" /></div>
+    <div class="form-row"><div class="form-label">Telefoonnummer</div><input class="form-input" type="tel" id="nc-phone" placeholder="+32 xxx xx xx xx" /></div>
+    <div class="form-row"><div class="form-label">E-mail</div><input class="form-input" type="email" id="nc-email" placeholder="klant@email.com" /></div>
+    <div class="form-row"><div class="form-label">Adres klant</div><input class="form-input" id="nc-address" placeholder="Straat 1, 0000 Gemeente" /></div>
+    <div style="font-size:14px;font-weight:700;margin:.75rem 0 .5rem;">Eerste project (optioneel)</div>
+    <div class="form-row"><div class="form-label">Projectnaam</div><input class="form-input" id="nc-proj-name" placeholder="bv. Keuken verbouwing" /></div>
+    <div class="form-row" style="margin-bottom:0;"><div class="form-label">Projectadres <span style="color:#aaa;font-weight:400;">(indien anders dan klantadres)</span></div><input class="form-input" id="nc-proj-addr" placeholder="Straat 1, 0000 Gemeente" /></div>
+    <div class="modal-actions">
+      <button class="btn-secondary" style="flex:1;" onclick="closeModal('add-client-modal')">Annuleren</button>
+      <button class="btn-primary" style="flex:1;" onclick="saveNewClient()">✅ Opslaan</button>
+    </div>`;
+  openModal('add-client-modal');
+}
+
+function saveNewClient(){
+  const name=document.getElementById('nc-name').value.trim();
+  if(!name){showToast('Vul een naam in');return}
+  const phone=document.getElementById('nc-phone').value.trim();
+  const email=document.getElementById('nc-email').value.trim();
+  const address=document.getElementById('nc-address').value.trim();
+  const projName=document.getElementById('nc-proj-name').value.trim();
+  const projAddr=document.getElementById('nc-proj-addr').value.trim();
+  const cl={id:'cl'+Date.now(),name,phone,email,address,projects:[]};
+  if(projName)cl.projects.push({id:'pr'+Date.now(),name:projName,address:projAddr,status:'planned',tags:[],notes:''});
+  APP.clients.push(cl);
+  save();closeModal('add-client-modal');renderClientsPage();showToast('✅ Klant toegevoegd');
+}
+
+// ══════════════════════════════════════════════
+// PHOTO + ICON PICKER FOR INVENTORY
+// ══════════════════════════════════════════════
+const ICON_OPTIONS=['🔩','🪛','🔨','🪚','⚡','🔗','🚪','🧴','🎀','🫧','🪝','📦','🧲','🔑','🔐','🪤','🛠️','⚙️','🔧','🔌','💡','🪜','🏠','🪞','🛁','🚿','🪟','🚰','🧱','🪵','🪨','🔲','🪣','🧹','🧰','📐','📏','✂️','🖼️','🎨','🏷️'];
+
+// Generic photo uploader for any inventory key
+function uploadInvPhoto(photoKey, refreshFn){
+  const input=document.createElement('input');
+  input.type='file'; input.accept='image/*';
+  input.onchange=e=>{
+    const file=e.target.files[0]; if(!file)return;
+    const reader=new FileReader();
+    reader.onload=re=>{
+      const img=new Image();
+      img.onload=()=>{
+        const canvas=document.createElement('canvas');
+        const max=600;
+        let w=img.width, h=img.height;
+        if(w>max||h>max){ if(w>h){h=Math.round(h*max/w);w=max;}else{w=Math.round(w*max/h);h=max;} }
+        canvas.width=w; canvas.height=h;
+        canvas.getContext('2d').drawImage(img,0,0,w,h);
+        if(!APP.photos)APP.photos={};
+        APP.photos[photoKey]=canvas.toDataURL('image/jpeg',0.82);
+        save(); showToast('📷 Foto opgeslagen');
+        if(refreshFn)refreshFn();
+      };
+      img.src=re.target.result;
+    };
+    reader.readAsDataURL(file);
+  };
+  input.click();
+}
+
+// Remove a photo
+function removeInvPhoto(photoKey, refreshFn){
+  if(!confirm('Foto verwijderen?'))return;
+  delete APP.photos[photoKey];
+  save(); showToast('Foto verwijderd');
+  if(refreshFn)refreshFn();
+}
+
+// For category tiles: show combined photo + icon picker
+function openImageOrIconPicker(photoKey, catId){
+  const cat=getCats().find(c=>c.id===catId);
+  const pSrc=APP.photos[photoKey];
+  const current=APP.settings.catIcons&&APP.settings.catIcons[catId]?APP.settings.catIcons[catId]:cat.icon;
+  const iconsHTML=ICON_OPTIONS.map(ico=>
+    `<div onclick="selectCatIcon('${catId}','${ico}',this)" style="font-size:26px;padding:8px;border-radius:10px;cursor:pointer;border:2px solid ${ico===current?'#1a1a1a':'transparent'};background:${ico===current?'#f0f0ee':'transparent'};text-align:center;transition:all .1s;">${ico}</div>`
+  ).join('');
+
+  const box=document.getElementById('clients-modal-box');
+  box.innerHTML=`
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">
+      <div style="font-size:17px;font-weight:700;">Afbeelding — ${cat.name}</div>
+      <button class="btn-icon" onclick="closeModal('clients-modal')">✕</button>
+    </div>
+
+    <!-- Huidige foto -->
+    <div style="font-size:11px;font-weight:700;color:#888;margin-bottom:.5rem;">HUIDIGE AFBEELDING</div>
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:1rem;">
+      ${pSrc
+        ?`<img src="${pSrc}" style="width:80px;height:80px;object-fit:cover;border-radius:12px;border:1px solid #e8e8e4;" />`
+        :`<div style="width:80px;height:80px;border-radius:12px;border:1.5px dashed #ccc;background:#f9f9f7;display:flex;align-items:center;justify-content:center;font-size:32px;">${current}</div>`
+      }
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button onclick="closeModal('clients-modal');uploadInvPhoto('${photoKey}',()=>{renderInvStatus();})" style="background:#1a1a1a;color:#fff;border:none;border-radius:10px;padding:9px 16px;font-size:13px;font-weight:700;cursor:pointer;">📁 Foto uploaden</button>
+        ${pSrc?`<button onclick="closeModal('clients-modal');removeInvPhoto('${photoKey}',()=>renderInvStatus())" style="background:#fde8e8;color:#9b2020;border:1px solid #f09595;border-radius:10px;padding:7px 14px;font-size:13px;font-weight:700;cursor:pointer;">🗑️ Foto verwijderen</button>`:''}
+      </div>
+    </div>
+
+    <!-- Emoji kiezen -->
+    <div style="font-size:11px;font-weight:700;color:#888;margin-bottom:.5rem;">OF KIES EEN EMOJI</div>
+    <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:.875rem;" id="icon-grid">${iconsHTML}</div>
+    <div style="display:flex;gap:8px;">
+      <input class="form-input" id="custom-icon-input" placeholder="Eigen emoji…" maxlength="4" style="text-align:center;font-size:20px;flex:1;" />
+      <button class="btn-primary" onclick="applyCustomIcon('${catId}')" style="padding:10px 16px;border-radius:10px;font-size:14px;">OK</button>
+    </div>`;
+  openModal('clients-modal');
+}
+
+// Keep old openIconPicker as alias
+function openIconPicker(catId){
+  openImageOrIconPicker('cat_'+catId, catId);
+}
+
+function selectCatIcon(catId,ico,el){
+  if(!APP.settings.catIcons)APP.settings.catIcons={};
+  APP.settings.catIcons[catId]=ico;
+  save();
+  document.querySelectorAll('#icon-grid div').forEach(d=>{ d.style.borderColor='transparent'; d.style.background='transparent'; });
+  el.style.borderColor='#1a1a1a'; el.style.background='#f0f0ee';
+  showToast('Icoon opgeslagen');
+  setTimeout(()=>{closeModal('clients-modal');renderInvStatus();},400);
+}
+
+function applyCustomIcon(catId){
+  const val=document.getElementById('custom-icon-input').value.trim();
+  if(!val){showToast('Voer een emoji in');return}
+  if(!APP.settings.catIcons)APP.settings.catIcons={};
+  APP.settings.catIcons[catId]=val;
+  save();closeModal('clients-modal');renderInvStatus();showToast('Icoon opgeslagen');
+}
+
+// ══════════════════════════════════════════════
+// SETTINGS — add projectTags management
+// ══════════════════════════════════════════════
+// ══════════════════════════════════════════════
+// AUTH
+// ══════════════════════════════════════════════
+function doLogin(){
+  const user=document.getElementById('auth-user').value;
+  const pass=document.getElementById('auth-pass').value;
+  if(!user){document.getElementById('auth-error').textContent='Selecteer een werknemer';return}
+  const emp=APP.employees.find(e=>e.name===user);
+  if(!emp||pass!==emp.password){document.getElementById('auth-error').textContent='Fout wachtwoord';return}
+  APP.currentUser=user;
+  try{_lsSet('sb4_device_user',user);}catch(e){}
+  enterApp();
+}
+
+function enterApp(){
+  document.getElementById('auth-screen').style.display='none';
+  document.getElementById('app').style.display='block';
+  document.getElementById('bottom-nav').style.display='block';
+  renderInvStatus();
+}
+
+function doLogout(){
+  if(!confirm('Uitloggen en ander account kiezen?'))return;
+  APP.currentUser='';
+  clientsUnlocked=false;
+  // Wis opgeslagen account van dit apparaat
+  try{_lsRm('sb4_device_user');}catch(e){}
+  document.getElementById('auth-screen').style.display='flex';
+  document.getElementById('app').style.display='none';
+  document.getElementById('bottom-nav').style.display='none';
+  document.getElementById('auth-pass').value='';
+  document.getElementById('auth-error').textContent='';
+  // Reset subtitle
+  document.getElementById('auth-subtitle').textContent='Meld u aan om verder te gaan';
+  document.getElementById('auth-btn-main').textContent='Aanmelden';
+  populateAuthUsers();
+}
+
+function populateAuthUsers(){
+  if(!APP.employees||!Array.isArray(APP.employees))APP.employees=[];
+  const sel=document.getElementById('auth-user');
+  if(!sel)return;
+  sel.innerHTML='<option value="">Selecteer werknemer...</option>'+
+    APP.employees.map(e=>`<option value="${e.name}">${e.name}</option>`).join('');
+}
+
+// ══════════════════════════════════════════════
+// BOOT — automatisch inloggen als apparaat account heeft
+// ══════════════════════════════════════════════
+load();
+
+// Standaardaccounts worden gegarandeerd in load()
+
+populateAuthUsers();
+
+(function autoLogin(){
+  try{
+    const saved=_lsGet('sb4_device_user');
+    if(saved && APP.employees.find(e=>e.name===saved)){
+      APP.currentUser=saved;
+      // Pre-select in dropdown in case user sees screen briefly
+      const sel=document.getElementById('auth-user');
+      sel.value=saved;
+      // Show welcome back message briefly then enter
+      const sub=document.getElementById('auth-subtitle');
+      const btn=document.getElementById('auth-btn-main');
+      if(sub)sub.textContent=`Welkom terug, ${saved}!`;
+      if(btn)btn.textContent='Doorgaan';
+      // Auto-enter after short delay (gives user chance to switch if desired)
+      setTimeout(()=>{
+        // Only auto-enter if user hasn't touched anything
+        if(document.getElementById('auth-pass').value===''){
+          enterApp();
+        }
+      }, 800);
+    }
+  }catch(e){}
+})();
+</script>
+</body>
+</html>
